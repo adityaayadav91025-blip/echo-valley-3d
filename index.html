@@ -694,7 +694,7 @@ regionCone(160,-126,28,66,himRock,true);regionCone(198,-148,34,82,himRock,true);
 const glacier=new THREE.Mesh(new THREE.CircleGeometry(15,32),iceMat);glacier.rotation.x=-Math.PI/2;glacier.position.set(183,terrain(183,-91)+.14,-91);scene.add(glacier);
 regionHouse(169,-78,8,7,4.6,0x77634f,0x35434a);
 // DESERT: rolling sand mounds, rock outcrops and simple cacti.
-const sandMat=mat(0xc9a15e,.98),cactusMat=mat(0x397044,.92),duneMat=mat(0xd9b779,.99);
+const cactusMat=mat(0x397044,.92),duneMat=mat(0xd9b779,.99);
 for(let i=0;i<7;i++){const x=158+(i%3)*24,z=77+Math.floor(i/3)*22;const dune=new THREE.Mesh(new THREE.SphereGeometry(17,12,8),duneMat);dune.scale.set(1,.16,.72);dune.position.set(x,terrain(x,z)+1.6,z);scene.add(dune)}
 for(const [x,z] of [[169,125],[211,81],[226,137],[145,98]]){const c=new THREE.Group();c.position.set(x,terrain(x,z),z);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.38,.48,4.3,7),cactusMat);stem.position.y=2.15;c.add(stem);for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.2,.24,1.65,7),cactusMat);arm.position.set(side*.62,2.25,0);arm.rotation.z=side*-.55;c.add(arm);const tip=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.95,7),cactusMat);tip.position.set(side*1.02,2.9,0);c.add(tip)}scene.add(c)}
 regionCone(205,151,10,13,mat(0x89745d,.98));regionCone(143,145,8,10,mat(0x9b805e,.98));
