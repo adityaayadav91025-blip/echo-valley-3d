@@ -26,13 +26,26 @@ try {
   await page.locator('#start').click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#menu')).display === 'none', null, { timeout: 5000 });
 
+  await page.locator('#wardrobe').click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#wardrobePanel')).display !== 'none');
+  await page.locator('.outfitChoice[data-outfit="4"]').click();
+  if (!(await page.locator('.outfitChoice[data-outfit="4"]').evaluate(el => el.classList.contains('selected')))) {
+    throw new Error('Wardrobe outfit selection did not update.');
+  }
+  await page.locator('#wardrobeClose').click();
+
+  await page.locator('#settings').click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#settingsPanel')).display !== 'none');
+  await page.locator('#qualitySelect').selectOption('low');
+  await page.locator('#settingsClose').click();
+
   await page.waitForFunction(() => {
     const canvas = document.querySelector('canvas');
     return !!canvas && canvas.width > 0 && canvas.height > 0;
   }, null, { timeout: 20000 });
 
   if (pageErrors.length) throw new Error('Browser runtime error: ' + pageErrors.join(' | '));
-  console.log('PASS: page loads, character selection works, Enter Valley closes the menu, and the 3D WebGL canvas initializes.');
+  console.log('PASS: page loads, character selection works, wardrobe outfit selection works, settings open and apply, and the 3D WebGL canvas initializes.');
 } finally {
   await browser.close();
 }
