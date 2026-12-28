@@ -42,7 +42,20 @@ h1{margin:6px 0;color:var(--gold);font-size:clamp(25px,5vw,54px);letter-spacing:
 .swatch{display:block;width:clamp(20px,3vw,34px);height:clamp(20px,3vw,34px);border-radius:50%;margin:0 auto 5px;border:2px solid #ffffff88}
 #start{width:100%;padding:13px;background:#d5a253;color:#171b1c;border:0;font-size:clamp(12px,1.3vw,17px)}
 #sub{font-size:clamp(8px,.8vw,11px);color:#8fa5b5;margin-top:10px}
-#wardrobePanel,#settingsPanel{position:absolute;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,88%);max-height:82%;overflow:auto;padding:16px;background:#071725f5;border:1px solid #f4cf8380;border-radius:18px;box-shadow:0 18px 60px #000b;pointer-events:auto;display:none}
+#settingsPanel{position:absolute;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(920px,94vw);height:min(690px,88vh);overflow:hidden;padding:clamp(12px,2vw,22px);background:linear-gradient(145deg,#091a29f7,#102a3bf7);border:1px solid #f4cf8380;border-radius:20px;box-shadow:0 18px 60px #000c;pointer-events:auto;display:none}
+#settingsPanel h2{margin:0;color:var(--gold);font-size:clamp(17px,2vw,24px);letter-spacing:.1em}#settingsPanel .settingsSub{color:#a9bfcb;font-size:12px;margin:5px 0 14px}
+#settingsLayout{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;height:calc(100% - 74px)}
+#settingsTabs{display:flex;flex-direction:column;gap:7px}
+.settingsTab{text-align:left;min-height:44px;padding:10px 12px;background:#ffffff0a;border-color:#ffffff20;color:#cbd8e2}
+.settingsTab.active{background:#f4cf8322;border-color:var(--gold);color:var(--gold)}
+#settingsContent{min-width:0;overflow:auto;padding:4px 8px 8px;border:1px solid #ffffff1b;border-radius:14px;background:#020b142e}
+.settingsPage{display:none}.settingsPage.active{display:block}.settingsPage h3{margin:8px 0 14px;color:#f4cf83;font-size:16px}
+.settingsPage .settingRow{padding:10px 2px;margin:0;border-bottom:1px solid #ffffff16;min-height:48px}
+.settingsPage .settingRow span:first-child{color:#e3edf4}.settingsPage input[type=range]{width:min(42%,220px);accent-color:#d5a253}.settingsPage input[type=checkbox]{width:20px;height:20px;accent-color:#d5a253}
+.settingsPage select{max-width:48%;min-width:125px}.settingsPage .settingRow small{display:block;color:#8fa5b5;font-size:10px}
+#settingsPanel .panelActions{position:absolute;right:clamp(12px,2vw,22px);bottom:clamp(10px,1.5vw,18px);margin:0}
+@media(max-width:560px){#settingsPanel{width:96vw;height:90dvh;padding:12px;border-radius:15px}#settingsLayout{grid-template-columns:104px minmax(0,1fr);gap:8px;height:calc(100% - 88px)}#settingsTabs{gap:5px}.settingsTab{font-size:10px;min-height:42px;padding:7px 5px;text-align:center}#settingsContent{padding:4px 7px 58px}.settingsPage .settingRow{font-size:11px;gap:6px}.settingsPage select{min-width:105px;font-size:10px}.settingsPage input[type=range]{width:42%}#settingsPanel .panelActions{left:12px;right:12px;bottom:10px}#settingsPanel .panelActions button{flex:1}}
+@media(min-width:561px) and (max-height:600px){#settingsPanel{height:94vh}#settingsLayout{height:calc(100% - 62px)}}
 #wardrobePanel h2,#settingsPanel h2{margin:0 0 8px;color:var(--gold);font-size:18px;letter-spacing:.08em}
 #wardrobePanel p,#settingsPanel p{font-size:12px;color:#c5d4df;line-height:1.5}
 #outfitGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
@@ -97,11 +110,20 @@ h1{margin:6px 0;color:var(--gold);font-size:clamp(25px,5vw,54px);letter-spacing:
   <div class="panelActions"><button id="wardrobeClose" class="primary">DONE</button></div>
  </section>
  <section id="settingsPanel" aria-label="Game settings">
-  <h2>GAME SETTINGS</h2><p>Adjust the mobile experience for your device.</p>
-  <div class="settingRow"><span>Graphics quality</span><select id="qualitySelect"><option value="low">Low</option><option value="balanced" selected>Medium</option><option value="high">High</option><option value="ultra">Ultra (device permitting)</option></select></div>
-  <div class="settingRow"><span>Look sensitivity</span><input id="sensitivity" type="range" min="2" max="10" value="4"></div>
-  <div class="settingRow"><span>Reduce camera movement</span><input id="reduceMotion" type="checkbox"></div><div class="settingRow"><span>Driving controls</span><span>GO · BRAKE · REVERSE</span></div><div class="settingRow"><span>On-foot controls</span><span>JOYSTICK · JUMP · SPRINT</span></div>
-  <div class="panelActions"><button id="settingsClose" class="primary">DONE</button></div>
+  <h2>SETTINGS</h2><div class="settingsSub">ECHO VALLEY · PERSONALISE YOUR GAME</div>
+  <div id="settingsLayout">
+   <nav id="settingsTabs" aria-label="Settings categories">
+    <button class="settingsTab active" data-tab="game">GAME</button><button class="settingsTab" data-tab="controls">CONTROLS</button><button class="settingsTab" data-tab="camera">CAMERA</button><button class="settingsTab" data-tab="graphics">GRAPHICS</button><button class="settingsTab" data-tab="display">DISPLAY</button>
+   </nav>
+   <div id="settingsContent">
+    <div class="settingsPage active" data-page="game"><h3>GAMEPLAY</h3><div class="settingRow"><span>Auto-run toggle</span><small>Use RUN button on foot</small></div><div class="settingRow"><span>Driving assist</span><span>Touch-friendly</span></div><div class="settingRow"><span>Save progress</span><button id="settingsSave">SAVE NOW</button></div></div>
+    <div class="settingsPage" data-page="controls"><h3>CONTROL SETTINGS</h3><div class="settingRow"><span>Look sensitivity</span><input id="sensitivity" type="range" min="2" max="10" value="4"></div><div class="settingRow"><span>On foot</span><span>Joystick · JUMP · RUN</span></div><div class="settingRow"><span>In vehicle</span><span>Steer · GO · BRAKE · REVERSE · PARK</span></div><div class="settingRow"><span>Computer keys</span><span>WASD / Arrows · Space</span></div></div>
+    <div class="settingsPage" data-page="camera"><h3>CAMERA</h3><div class="settingRow"><span>Camera view</span><button id="cameraMode">THIRD PERSON</button></div><div class="settingRow"><span>Reduce camera movement</span><input id="reduceMotion" type="checkbox"></div><div class="settingRow"><span>Look control</span><span>Drag screen / mouse</span></div></div>
+    <div class="settingsPage" data-page="graphics"><h3>GRAPHICS QUALITY</h3><div class="settingRow"><span>Graphics preset</span><select id="qualitySelect"><option value="low">Low · smoother</option><option value="balanced" selected>Medium · balanced</option><option value="high">High</option><option value="ultra">Ultra · device permitting</option></select></div><div class="settingRow"><span>Performance note</span><span>Lower setting may improve FPS</span></div></div>
+    <div class="settingsPage" data-page="display"><h3>DISPLAY & HUD</h3><div class="settingRow"><span>World radar / minimap</span><input id="showMap" type="checkbox" checked></div><div class="settingRow"><span>Mission information</span><input id="showMission" type="checkbox" checked></div><div class="settingRow"><span>Screen layout</span><span>Responsive · Phone / Tablet / PC</span></div></div>
+   </div>
+  </div>
+  <div class="panelActions"><button id="settingsReset">RESTORE DEFAULTS</button><button id="settingsClose" class="primary">APPLY & DONE</button></div>
  </section>
  <div id="menu">
   <div id="card">
@@ -339,9 +361,16 @@ function exitCar(){if(!driving)return;driving=false;carSpeed=0;player.visible=tr
 document.querySelector('#camera').addEventListener('click',()=>{firstPerson=!firstPerson;toast(firstPerson?'First-person view':'Third-person view')});
 document.querySelectorAll('.char').forEach(b=>b.addEventListener('click',()=>{chosen=Number(b.dataset.char);document.querySelectorAll('.char').forEach(q=>q.classList.toggle('selected',q===b));makePlayer(chosen)}));
 const wardrobePanel=document.querySelector('#wardrobePanel'),settingsPanel=document.querySelector('#settingsPanel');
+document.querySelectorAll('.settingsTab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.settingsTab').forEach(t=>t.classList.toggle('active',t===tab));document.querySelectorAll('.settingsPage').forEach(p=>p.classList.toggle('active',p.dataset.page===tab.dataset.tab))}));
+document.querySelector('#settingsSave').addEventListener('click',()=>{saveGame(false);toast('Game progress saved')});
+document.querySelector('#cameraMode').addEventListener('click',()=>{firstPerson=!firstPerson;document.querySelector('#cameraMode').textContent=firstPerson?'FIRST PERSON':'THIRD PERSON';toast(firstPerson?'First-person camera':'Third-person camera')});
+document.querySelector('#showMap').addEventListener('change',e=>{document.querySelector('#mapPanel').style.display=e.target.checked?'block':'none';try{localStorage.setItem('echo-valley-show-map',String(e.target.checked))}catch(err){}});
+document.querySelector('#showMission').addEventListener('change',e=>{document.querySelector('#mission').style.display=e.target.checked?'block':'none';try{localStorage.setItem('echo-valley-show-mission',String(e.target.checked))}catch(err){}});
+document.querySelector('#settingsReset').addEventListener('click',()=>{document.querySelector('#qualitySelect').value='balanced';renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.setSize(stage.clientWidth,stage.clientHeight);document.querySelector('#sensitivity').value='4';lookSensitivity=.004;document.querySelector('#reduceMotion').checked=false;reduceMotion=false;document.querySelector('#showMap').checked=true;document.querySelector('#showMission').checked=true;document.querySelector('#mapPanel').style.display='block';document.querySelector('#mission').style.display='block';firstPerson=false;document.querySelector('#cameraMode').textContent='THIRD PERSON';try{['echo-valley-quality','echo-valley-sensitivity','echo-valley-reduce-motion','echo-valley-show-map','echo-valley-show-mission'].forEach(k=>localStorage.removeItem(k))}catch(err){}toast('Default settings restored')});
+try{const sm=localStorage.getItem('echo-valley-show-map');if(sm!==null){document.querySelector('#showMap').checked=sm!=='false';document.querySelector('#mapPanel').style.display=sm==='false'?'none':'block'}const mi=localStorage.getItem('echo-valley-show-mission');if(mi!==null){document.querySelector('#showMission').checked=mi!=='false';document.querySelector('#mission').style.display=mi==='false'?'none':'block'}}catch(err){}
 function closePanels(){wardrobePanel.style.display='none';settingsPanel.style.display='none'}
 document.querySelector('#wardrobe').addEventListener('click',()=>{settingsPanel.style.display='none';wardrobePanel.style.display='block'});
-document.querySelector('#settings').addEventListener('click',()=>{wardrobePanel.style.display='none';settingsPanel.style.display='block'});
+document.querySelector('#settings').addEventListener('click',()=>{wardrobePanel.style.display='none';settingsPanel.style.display='block';document.querySelectorAll('.settingsTab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='game'));document.querySelectorAll('.settingsPage').forEach(p=>p.classList.toggle('active',p.dataset.page==='game'))});
 document.querySelector('#wardrobeClose').addEventListener('click',()=>{wardrobePanel.style.display='none';saveGame(false);toast('Outfit saved')});
 document.querySelector('#settingsClose').addEventListener('click',()=>{settingsPanel.style.display='none';saveGame(false);toast('Settings saved')});
 document.querySelectorAll('.outfitChoice').forEach(b=>b.addEventListener('click',()=>{
