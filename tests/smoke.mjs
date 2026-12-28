@@ -39,6 +39,12 @@ try {
   await page.locator('#qualitySelect').selectOption('low');
   await page.locator('#settingsClose').click();
 
+  await page.locator('#weather').click();
+  if (!(await page.locator('#toast').textContent()).includes('Rain started')) {
+    throw new Error('Rain toggle did not activate.');
+  }
+  await page.locator('#weather').click();
+
   await page.reload({ waitUntil: 'networkidle' });
   await page.locator('#start').click();
   await page.locator('#settings').click();
@@ -53,7 +59,7 @@ try {
   }, null, { timeout: 20000 });
 
   if (pageErrors.length) throw new Error('Browser runtime error: ' + pageErrors.join(' | '));
-  console.log('PASS: page loads, character selection works, wardrobe outfit selection works, settings open and apply, and the 3D WebGL canvas initializes.');
+  console.log('PASS: page loads, character selection works, wardrobe outfit selection works, settings persist, rain toggles, and the 3D WebGL canvas initializes.');
 } finally {
   await browser.close();
 }
