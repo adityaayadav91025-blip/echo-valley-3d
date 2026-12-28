@@ -132,8 +132,8 @@ for(let i=0;i<24;i++){const x=-10+rand()*180,z=-100+rand()*165;const pole=new TH
  for(const p of [[-48,-38],[18,-39],[52,-44],[-10,-86],[27,-82]]){
   const x=p[0],z=p[1];
   for(let floor=1;floor<4;floor++){
-   box(scene,x,floor*7+1,z+13.2,8,.22,.5,stone);
-   for(let q=-3;q<=3;q+=2)box(scene,x+q,floor*7+1.7,z+13.2,.12,1.2,.12,stone);
+   box(scene,x,floor*7+1,z+13.2,8,.22,.5,curbMat);
+   for(let q=-3;q<=3;q+=2)box(scene,x+q,floor*7+1.7,z+13.2,.12,1.2,.12,curbMat);
   }
   const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,2.4,12),mat(0x667b83));
   tank.position.set(x+3,terrain(x,z)+38,z);scene.add(tank);
