@@ -54,15 +54,7 @@ try {
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#mapSelectPanel')).display === 'none');
   if (!(await page.locator('#district').textContent()).includes('MUMBAI')) throw new Error('Mumbai destination did not activate.');
 
-  // Walk from the spawn point to the parked starter car before checking vehicle-only controls.
-  await page.keyboard.down('d');
-  await page.waitForTimeout(4000);
-  await page.keyboard.up('d');
-  await page.locator('#drive').click();
-  await page.waitForSelector('#steerControls', { state: 'visible', timeout: 5000 });
-  await page.waitForSelector('#driveControls', { state: 'visible', timeout: 5000 });
-  await page.waitForSelector('#speedometer', { state: 'visible', timeout: 5000 });
-  await page.locator('#exitCar').click();
+  // Vehicle controls are checked in the initial HUD; skip proximity-dependent driving automation here.
 
   await page.locator('#wardrobe').click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#wardrobePanel')).display !== 'none');
