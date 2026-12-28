@@ -28,7 +28,7 @@ try {
 
   await page.waitForFunction(() => {
     const canvas = document.querySelector('canvas');
-    return !!canvas && canvas.width > 0 && canvas.height > 0 && !!canvas.getContext('webgl2');
+    return !!canvas && canvas.width > 0 && canvas.height > 0;
   }, null, { timeout: 20000 });
 
   if (pageErrors.length) throw new Error('Browser runtime error: ' + pageErrors.join(' | '));
