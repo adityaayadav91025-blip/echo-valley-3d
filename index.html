@@ -25,7 +25,7 @@ canvas{display:block;width:100%;height:100%}button{font:600 14px system-ui;color
 .char.selected{border-color:#f5d58b;background:#f5d58b20}.swatch{width:34px;height:34px;border-radius:50%;margin:0 auto 7px;border:2px solid #ffffff88}
 #start{width:100%;padding:15px;background:#d49b51;color:#1b1a18;border:0;font-size:16px}
 #loading{font-size:11px;color:#91a7b8;margin-top:12px}
-#interact{display:none;background:#245b59e8;border-color:#8de0bd88}#toast{position:absolute;top:22%;left:50%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:30px;background:#102b28dd;border:1px solid #8de0bd66;font-size:13px;opacity:0;transition:opacity .2s}
+#drive{background:#286b54e8;border-color:#9de5bd88}#interact{display:none;background:#245b59e8;border-color:#8de0bd88}#toast{position:absolute;top:22%;left:50%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:30px;background:#102b28dd;border:1px solid #8de0bd66;font-size:13px;opacity:0;transition:opacity .2s}
 @media(min-width:800px){#joystick{width:132px;height:132px}#stick{left:40px;top:40px}#actions{right:26px;bottom:28px}}
 </style>
 </head>
@@ -52,7 +52,7 @@ canvas{display:block;width:100%;height:100%}button{font:600 14px system-ui;color
  </div>
  <div id="joystick"><div id="stick"></div></div>
  <div id="actions">
-  <button id="interact">TALK</button><button id="camera">CAMERA</button>
+  <button id="interact">TALK</button><button id="drive">DRIVE</button><button id="camera">CAMERA</button>
   <button id="jump">JUMP</button>
  </div>
  <div id="hint">Move with the left stick · drag to look · collect glowing echoes</div>
@@ -108,7 +108,23 @@ const wellWater=new THREE.Mesh(new THREE.CircleGeometry(1.75,16),windowMat);well
 const board=new THREE.Group();board.position.set(3,heightAt(3,-28),-28);
 const boardPost=new THREE.Mesh(new THREE.BoxGeometry(.22,3,.22),wood);boardPost.position.y=1.5;board.add(boardPost);
 const boardFace=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.5,.2),roofMat);boardFace.position.y=2.3;board.add(boardFace);scene.add(board);
-const colors=[0xd68a55,0x65a9bd,0x9c83c9];let chosen=0,player,bodyMat,limbs=[];
+// Modern city district: paved grid roads, sidewalks, streetlights and varied buildings.
+const roadMat=mat(0x303b45),sidewalkMat=mat(0x92999a),towerMats=[mat(0x8799a7),mat(0xb5a28b),mat(0x687f8b),mat(0x9b8b82)];
+function block(x,z,w,d,h,mi){
+ const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);
+ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),towerMats[mi%towerMats.length]);b.position.y=h/2;g.add(b);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+0.35,.35,d+.35),mat(0x394653));roof.position.y=h+.17;g.add(roof);
+ for(let yy=2.2;yy<h-1;yy+=2.8)for(let xx=-w/2+1.5;xx<w/2-1;xx+=2.5){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(.95,1.15,.08),windowMat);win.position.set(xx,yy,d/2+.05);g.add(win);
+  const win2=win.clone();win2.position.z=-d/2-.05;win2.rotation.y=Math.PI;g.add(win2);
+ }
+ scene.add(g);
+}
+function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),roadMat);m.position.set(x,heightAt(x,z)+.1,z);scene.add(m);}
+road(92,-20,150,15);road(92,-55,150,12);road(92,15,150,12);road(55,-20,12,105);road(92,-20,12,105);road(129,-20,12,105);
+for(let x of [67,82,105,120])for(let z of [-72,-38,0])block(x,z,10+rand()*3,12+rand()*3,12+rand()*28,Math.floor(rand()*4));
+for(let x of [48,62,78,96,114,132]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,6,7),dark);pole.position.set(x,heightAt(x,-10)+3,-10);scene.add(pole);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.38,8,8),windowMat);lamp.position.set(x,heightAt(x,-10)+6,-10);scene.add(lamp);}
+let chosen=0,player,bodyMat,limbs=[];
 function makePlayer(index){
  if(player)scene.remove(player);limbs=[];bodyMat=mat(colors[index]);player=new THREE.Group();
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.72,5,10),bodyMat);torso.position.y=1.45;player.add(torso);
@@ -123,6 +139,15 @@ function makePlayer(index){
  player.position.set(15,heightAt(15,-20),-20);player.rotation.y=Math.PI;scene.add(player);
 }
 makePlayer(0);
+// A simple drivable city car with visible body, cabin, wheels and headlights.
+let inVehicle=false;
+const car=new THREE.Group();const carPaint=new THREE.MeshStandardMaterial({color:0xc64d35,metalness:.35,roughness:.38});
+const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.25,.72,4.2),carPaint);chassis.position.y=.9;car.add(chassis);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.75,.9,2.05),new THREE.MeshStandardMaterial({color:0x9fc4d0,metalness:.25,roughness:.2}));cabin.position.set(0,1.65,-.25);car.add(cabin);
+const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.3,.22,.22),dark);bumper.position.set(0,.58,2.12);car.add(bumper);
+for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,12),mat(0x171b20));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);car.add(wheel);}
+for(const x of [-.72,.72]){const light=new THREE.Mesh(new THREE.BoxGeometry(.42,.22,.08),windowMat);light.position.set(x,1.02,2.13);car.add(light);}
+car.position.set(75,heightAt(75,-20),-20);car.rotation.y=Math.PI/2;scene.add(car);
 const echoes=[];const echoMat=new THREE.MeshStandardMaterial({color:0x8fffe0,emissive:0x35d8bb,emissiveIntensity:2.2,roughness:.2});
 for(let i=0;i<12;i++){const a=i*2.399,r=18+(i%4)*13,x=Math.cos(a)*r,z=Math.sin(a)*r;const g=new THREE.Group();const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.72,0),echoMat);crystal.position.y=1.5;g.add(crystal);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.045,6,24),new THREE.MeshBasicMaterial({color:0x8fffe0}));ring.rotation.x=Math.PI/2;ring.position.y=.35;g.add(ring);g.position.set(x,heightAt(x,z),z);scene.add(g);echoes.push({group:g,active:true,phase:i});}
 function makeNpc(x,z){
@@ -134,7 +159,7 @@ const guide=makeNpc(15,-27);
 const deer=new THREE.Group();const deerBody=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.9,4,8),mat(0x9a704c));deerBody.rotation.z=Math.PI/2;deerBody.position.y=1.1;deer.add(deerBody);
 const deerHead=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),mat(0xa77a50));deerHead.position.set(0,1.35,.65);deer.add(deerHead);deer.position.set(-16,heightAt(-16,-8),-8);scene.add(deer);
 let questStarted=false;
-let collected=0,firstPerson=false,yVelocity=0,onGround=true,yaw=0,pitch=-.18;
+let collected=0,firstPerson=false,yVelocity=0,onGround=true,yaw=0,pitch=-.18;let carSpeed=0;
 const joy={x:0,y:0},keys={};let dragging=false,lastX=0,lastY=0;
 const joystick=document.querySelector('#joystick'),stick=document.querySelector('#stick');
 function joyMove(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=r.width*.34,d=Math.hypot(dx,dy);if(d>max){dx=dx/d*max;dy=dy/d*max;}joy.x=dx/max;joy.y=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`;}
@@ -149,6 +174,11 @@ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){ju
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function jump(){if(onGround){yVelocity=8.2;onGround=false;}}
 document.querySelector('#jump').addEventListener('pointerdown',jump);
+document.querySelector('#drive').addEventListener('click',()=>{
+ if(inVehicle){inVehicle=false;player.visible=true;player.position.set(car.position.x+3,heightAt(car.position.x+3,car.position.z),car.position.z);toast('You left the car.');}
+ else if(player.position.distanceTo(car.position)<7){inVehicle=true;player.visible=false;toast('Driving mode: use the joystick to drive.');}
+ else toast('Walk closer to the red car to drive.');
+});
 document.querySelector('#camera').addEventListener('click',()=>{firstPerson=!firstPerson;document.querySelector('#view').textContent=firstPerson?'FIRST PERSON':'THIRD PERSON';});
 document.querySelector('#interact').addEventListener('click',()=>{
  if(player.position.distanceTo(guide.position)<5.5){questStarted=true;document.querySelector('#mission').textContent='Quest: Find 3 echoes for the village guide';toast('Guide: Find 3 echoes to restore the village light!');}
@@ -162,7 +192,14 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const forward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+joy.y;
  const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
  const moving=Math.hypot(forward,side)>.08;
- if(moving){const speed=keys.shift?10:6;const stride=Math.sin(elapsed*11)*.55;limbs.forEach(l=>{l.mesh.rotation.x=l.kind==='arm'?-stride*l.side:stride*l.side;});const dx=(Math.sin(yaw)*(-forward)+Math.cos(yaw)*side)*speed*dt;const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt;player.position.x+=dx;player.position.z+=dz;player.rotation.y=Math.atan2(dx,dz); }
+ if(inVehicle){
+  carSpeed=THREE.MathUtils.damp(carSpeed,forward<-.08?16:forward>.08?-8:0,2.5,dt);
+  car.rotation.y-=side*dt*1.25*Math.min(1,Math.abs(carSpeed)/5);
+  car.position.x+=Math.sin(car.rotation.y)*carSpeed*dt;
+  car.position.z+=Math.cos(car.rotation.y)*carSpeed*dt;
+  car.position.y=heightAt(car.position.x,car.position.z);
+  car.position.x=THREE.MathUtils.clamp(car.position.x,45,145);car.position.z=THREE.MathUtils.clamp(car.position.z,-82,42);
+ } else if(moving){const speed=keys.shift?10:6;const stride=Math.sin(elapsed*11)*.55;limbs.forEach(l=>{l.mesh.rotation.x=l.kind==='arm'?-stride*l.side:stride*l.side;});const dx=(Math.sin(yaw)*(-forward)+Math.cos(yaw)*side)*speed*dt;const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt;player.position.x+=dx;player.position.z+=dz;player.rotation.y=Math.atan2(dx,dz); }
  player.position.x=THREE.MathUtils.clamp(player.position.x,-165,165);player.position.z=THREE.MathUtils.clamp(player.position.z,-165,165);
  yVelocity-=19*dt;player.position.y+=yVelocity*dt;const floor=heightAt(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;yVelocity=0;onGround=true;}
  guide.rotation.y=Math.atan2(player.position.x-guide.position.x,player.position.z-guide.position.z);
@@ -170,9 +207,9 @@ deer.position.x=-16+Math.sin(elapsed*.22)*5;deer.position.z=-8+Math.cos(elapsed*
 const nearGuide=player.position.distanceTo(guide.position)<5.5,nearBoard=player.position.distanceTo(board.position)<6;
 document.querySelector('#interact').style.display=(nearGuide||nearBoard)?'block':'none';
 for(const e of echoes){if(!e.active)continue;e.group.rotation.y+=dt*.9;e.group.position.y=heightAt(e.group.position.x,e.group.position.z)+.18+Math.sin(elapsed*2+e.phase)*.18;if(player.position.distanceTo(e.group.position)<2.5){e.active=false;scene.remove(e.group);collected++;document.querySelector('#count').textContent=collected+' / 12';toast('Echo found · '+collected+' of 12');if(collected===12)toast('All echoes found! The valley remembers.');if(questStarted&&collected>=3)document.querySelector('#mission').textContent='Quest complete: Village light restored!';}}
- const target=new THREE.Vector3(player.position.x,player.position.y+(firstPerson?2.05:2.7),player.position.z);
+ const focus=inVehicle?car:player;const target=new THREE.Vector3(focus.position.x,focus.position.y+(firstPerson?2.05:2.7),focus.position.z);
  if(firstPerson){camera.position.copy(target);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);}
- else{const dist=7.5;const desired=new THREE.Vector3(target.x+Math.sin(yaw)*dist,target.y+2.0-pitch*4,target.z+Math.cos(yaw)*dist);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+.2,target.z);}
+ else{const dist=inVehicle?10:7.5;const desired=new THREE.Vector3(target.x+Math.sin(yaw)*dist,target.y+(inVehicle?4:2.0)-pitch*4,target.z+Math.cos(yaw)*dist);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+.2,target.z);}
  renderer.render(scene,camera);
 }
 animate();
