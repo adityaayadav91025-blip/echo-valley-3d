@@ -293,7 +293,22 @@ const outfits=[0xd68a55,0x65a9bd,0x9c83c9,0x5c9b70,0xd0ae58,0xc56e83];let chosen
 function makePlayer(i){if(player)scene.remove(player);limbs=[];player=new THREE.Group();const outfit=mat(outfits[outfitIndex]),skin=mat(0xc99070),pants=mat(0x293847);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.72,5,10),outfit);torso.position.y=1.45;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.32,14,12),skin);head.position.y=2.35;player.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8,0,Math.PI*2,0,Math.PI*.5),mat(0x252a30));hair.position.y=2.46;player.add(hair);const pack=box(player,0,1.48,-.42,.56,.68,.25,mat(0x344b4e));for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.5,1.8,0);const am=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,4,7),outfit);am.position.y=-.28;arm.add(am);player.add(arm);limbs.push({o:arm,type:'arm',side});const leg=new THREE.Group();leg.position.set(side*.2,.75,0);const lm=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.52,4,7),pants);lm.position.y=-.23;leg.add(lm);box(leg,0,-.52,.1,.32,.18,.42,mat(0x151e26));player.add(leg);limbs.push({o:leg,type:'leg',side})}player.position.set(-4,terrain(-4,6),6);scene.add(player)}
 makePlayer(0);
 // Player vehicle plus roaming traffic
-function makeCar(color=0xc64d35){const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.25,roughness:.42});g.userData.wheels=[];box(g,0,.75,0,2.2,.65,4,paint);box(g,0,1.42,-.25,1.72,.85,2.05,glass);for(const x of [-1,1])for(const z of [-1.35,1.35]){const pivot=new THREE.Group();pivot.position.set(x,.42,z);const w=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.27,16),mat(0x14191e));w.rotation.z=Math.PI/2;pivot.add(w);g.add(pivot);g.userData.wheels.push(pivot)}for(const x of [-.72,.72]){const l=new THREE.Mesh(new THREE.BoxGeometry(.4,.2,.08),windowGlow);l.position.set(x,.9,2.02);g.add(l)}return g}
+function makeCar(color=0xc64d35){
+ const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.25,roughness:.42}),rubber=mat(0x101418,.92),rimMat=mat(0x9caab1,.32),hubMat=mat(0x283640,.55);
+ g.userData.wheels=[];g.userData.frontWheels=[];
+ box(g,0,.75,0,2.2,.65,4,paint);box(g,0,1.42,-.25,1.72,.85,2.05,glass);
+ for(const x of [-1,1])for(const z of [-1.35,1.35]){
+  const pivot=new THREE.Group();pivot.position.set(x,.42,z);g.add(pivot);
+  const spin=new THREE.Group();pivot.add(spin);
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.27,24),rubber);tire.rotation.z=Math.PI/2;spin.add(tire);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.245,.245,.285,20),rimMat);rim.rotation.z=Math.PI/2;spin.add(rim);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.30,16),hubMat);hub.rotation.z=Math.PI/2;spin.add(hub);
+  for(let k=0;k<8;k++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.035,.20,.045),hubMat);spoke.position.set(x>0?.155:-.155,Math.sin(k*Math.PI/4)*.145,Math.cos(k*Math.PI/4)*.145);spoke.rotation.x=k*Math.PI/4;spin.add(spoke)}
+  g.userData.wheels.push(spin);if(z>0)g.userData.frontWheels.push(pivot);
+ }
+ for(const x of [-.72,.72]){const l=new THREE.Mesh(new THREE.BoxGeometry(.4,.2,.08),windowGlow);l.position.set(x,.9,2.02);g.add(l)}
+ return g;
+}
 function makeAuto(){
  const g=new THREE.Group(),green=mat(0x1f725c,.62),black=mat(0x20282b,.88),canopy=mat(0x242b2b,.78),lamp=new THREE.MeshStandardMaterial({color:0xffe7ad,emissive:0xffbd59,emissiveIntensity:.6});
  box(g,0,.72,0,1.65,.72,2.45,green);box(g,0,1.48,-.05,1.58,.12,2.25,canopy);
@@ -354,8 +369,14 @@ let credits=0,found=0,quest=0,firstPerson=false,yaw=0,pitch=-.15,yVel=0,onGround
 const joy={x:0,y:0},keys={};let drag=false,lastX=0,lastY=0,lookSensitivity=.004,reduceMotion=false,sprintEnabled=false;const driveInput={accelerate:false,brake:false,reverse:false,park:false};
 const joystick=document.querySelector('#joystick'),stick=document.querySelector('#stick');
 let joyPointerId=null;
-const steeringWheel=document.querySelector('#steeringWheel');let steeringPointerId=null,steeringCenterX=0,steeringStartX=0;
-function updateSteering(e){const rect=steeringWheel.getBoundingClientRect();const center=rect.left+rect.width/2;const range=rect.width*.36;joy.x=THREE.MathUtils.clamp((e.clientX-center)/range,-1,1);steeringWheel.style.setProperty('--steer-angle',(joy.x*145)+'deg');steeringWheel.querySelector('#steeringSpokes').style.transform='rotate('+(joy.x*145)+'deg)';steeringWheel.style.backgroundPosition='center'}
+const steeringWheel=document.querySelector('#steeringWheel');let steeringPointerId=null,steerPointerAngle=0,steerWheelAngle=0,steerCurrent=0;
+function wrapAngle(a){while(a>Math.PI)a-=Math.PI*2;while(a< -Math.PI)a+=Math.PI*2;return a}
+function updateSteering(e){
+ const rect=steeringWheel.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+ const a=Math.atan2(e.clientY-cy,e.clientX-cx);
+ if(steeringPointerId===e.pointerId&&e.type==='pointermove')steerWheelAngle=THREE.MathUtils.clamp(steerWheelAngle+wrapAngle(a-steerPointerAngle),-Math.PI*2.5,Math.PI*2.5);
+ steerPointerAngle=a;joy.x=THREE.MathUtils.clamp(steerWheelAngle/(Math.PI*2.5),-1,1);
+}
 let steeringMode='both';
 function applySteeringMode(){
  const touchVisible=steeringMode!=='3d';
@@ -366,7 +387,7 @@ function applySteeringMode(){
 document.querySelector('#steeringMode').addEventListener('change',e=>{steeringMode=e.target.value;applySteeringMode();toast('Steering display: '+e.target.options[e.target.selectedIndex].text)});
 steeringWheel.addEventListener('pointerdown',e=>{e.preventDefault();steeringPointerId=e.pointerId;steeringWheel.setPointerCapture(e.pointerId);updateSteering(e)});
 steeringWheel.addEventListener('pointermove',e=>{if(e.pointerId===steeringPointerId)updateSteering(e)});
-function releaseSteering(e){if(e&&e.pointerId!==steeringPointerId)return;steeringPointerId=null;joy.x=0;steeringWheel.querySelector('#steeringSpokes').style.transform='rotate(0deg)'}
+function releaseSteering(e){if(e&&e.pointerId!==steeringPointerId)return;steeringPointerId=null;joy.x=0}
 steeringWheel.addEventListener('pointerup',releaseSteering);steeringWheel.addEventListener('pointercancel',releaseSteering);steeringWheel.addEventListener('lostpointercapture',releaseSteering);
 function joyMove(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,d=Math.hypot(dx,dy);if(d>max){dx=dx/d*max;dy=dy/d*max}joy.x=THREE.MathUtils.clamp(dx/max,-1,1);joy.y=THREE.MathUtils.clamp(dy/max,-1,1);stick.style.transform=`translate(${dx}px,${dy}px)`}
 joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointerId=e.pointerId;joystick.setPointerCapture(e.pointerId);joyMove(e)});
@@ -462,19 +483,19 @@ if(driving){
  const targetSpeed=braking?0:throttle>0?83.33:throttle<0?-12:0;
  carSpeed=THREE.MathUtils.damp(carSpeed,targetSpeed,braking?11:2.4,dt);
  const oldX=car.position.x,oldZ=car.position.z;
- const steer=THREE.MathUtils.clamp(joy.x+((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0),-1,1);wheel3D.rotation.z=-steer*.72;const nextYaw=car.rotation.y-steer*dt*1.35*Math.min(1,Math.abs(carSpeed)/3)*(carSpeed<0?-1:1);
+ const steer=THREE.MathUtils.clamp(joy.x+((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0),-1,1);steerCurrent=THREE.MathUtils.damp(steerCurrent,steer,7,dt);steerWheelAngle=THREE.MathUtils.damp(steerWheelAngle,steerCurrent*Math.PI*2.5,7,dt);steeringWheel.querySelector('#steeringSpokes').style.transform='rotate('+steerWheelAngle+'rad)';wheel3D.rotation.z=-steerCurrent*Math.PI*2.5;car.userData.frontWheels.forEach(w=>{w.rotation.y=steerCurrent*.52});const nextYaw=car.rotation.y-steer*dt*1.35*Math.min(1,Math.abs(carSpeed)/3)*(carSpeed<0?-1:1);
  const nextX=THREE.MathUtils.clamp(oldX+Math.sin(nextYaw)*carSpeed*dt,-190,190);
  const nextZ=THREE.MathUtils.clamp(oldZ+Math.cos(nextYaw)*carSpeed*dt,-190,190);
  if(!hitsBuilding(nextX,nextZ,1.65)&&!hitsTraffic(nextX,nextZ)){car.rotation.y=nextYaw;car.position.x=nextX;car.position.z=nextZ}
  else{carSpeed=0}
  car.position.y=terrain(car.position.x,car.position.z)+.04;
- if(car.userData.wheels)car.userData.wheels.forEach(w=>{w.rotateX(-carSpeed*dt/.4)});
+ if(car.userData.wheels)car.userData.wheels.forEach(w=>{w.rotation.x-=carSpeed*dt/.4});
 }
 else{if(moving){const speed=(keys.shift||sprintEnabled)?10:6.5,dx=(Math.sin(yaw)*(-fwd)+Math.cos(yaw)*side)*speed*dt,dz=(Math.cos(yaw)*fwd-Math.sin(yaw)*side)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-205,205);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-205,205);player.rotation.y=Math.atan2(dx,dz);walkPhase+=dt*10;limbs.forEach(l=>l.o.rotation.x=Math.sin(walkPhase)*.48*(l.type==='arm'?-1:1)*l.side)}yVel-=18*dt;player.position.y+=yVel*dt;const floor=terrain(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;yVel=0;onGround=true}}
 clouds.forEach((cl,i)=>{cl.position.x+=dt*(1.2+i*.08);if(cl.position.x>230)cl.position.x=-230});
 if(rainy){const rp=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=rp.getY(i)-dt*23;if(y<0){y=30+rand()*8;rp.setX(i,(rand()-.5)*62);rp.setZ(i,(rand()-.5)*62)}rp.setY(i,y)}rp.needsUpdate=true;rain.position.set((driving?car:player).position.x,0,(driving?car:player).position.z)}
 
-traffic.forEach(t=>{t.o.position.x+=t.s*t.dir*dt;if(t.o.position.x>190)t.o.position.x=-190;if(t.o.position.x< -190)t.o.position.x=190;t.o.position.y=terrain(t.o.position.x,t.o.position.z);if(t.o.userData.wheels)t.o.userData.wheels.forEach(w=>w.rotateX(-t.s*t.dir*dt/.4))});
+traffic.forEach(t=>{t.o.position.x+=t.s*t.dir*dt;if(t.o.position.x>190)t.o.position.x=-190;if(t.o.position.x< -190)t.o.position.x=190;t.o.position.y=terrain(t.o.position.x,t.o.position.z);if(t.o.userData.wheels)t.o.userData.wheels.forEach(w=>{w.rotation.x-=t.s*t.dir*dt/.4})});
 residents.forEach((n,i)=>{n.position.x+=Math.sin(elapsed*.3+i)*.003;n.rotation.y=Math.sin(elapsed*.2+i)*.15});
 const focus=driving?car:player;updateTour(dt,focus);const near= !driving&&player.position.distanceTo(guide.position)<6;document.querySelector('#interact').style.display=near?'block':'none';
 discoveries.forEach(d=>{if(!d.active)return;d.g.rotation.y+=dt*.9;d.g.position.y=terrain(d.g.position.x,d.g.position.z)+.2+Math.sin(elapsed*2+d.phase)*.2;if(!driving&&player.position.distanceTo(d.g.position)<2.6){d.active=false;scene.remove(d.g);found++;credits+=25;document.querySelector('#found').textContent=found+' / 12';document.querySelector('#credits').textContent=credits;toast('Discovery found · +25 credits');if(quest===1&&found>=4)quest=2;if(found===12)quest=3;updateMission();saveGame(false)}});
