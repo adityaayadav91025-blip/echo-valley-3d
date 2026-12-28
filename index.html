@@ -136,7 +136,7 @@ function makePlayer(index){
   const arm=new THREE.Group();arm.position.set(side*.52,1.78,0);const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.55,4,7),armMat);upper.position.y=-.28;arm.add(upper);player.add(arm);limbs.push({mesh:arm,kind:'arm',side});
   const leg=new THREE.Group();leg.position.set(side*.21,.75,0);const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.52,4,7),legMat);thigh.position.y=-.2;leg.add(thigh);const boot=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.48),bootMat);boot.position.set(0,-.53,.1);leg.add(boot);player.add(leg);limbs.push({mesh:leg,kind:'leg',side});
  }
- player.position.set(15,heightAt(15,-20),-20);player.rotation.y=Math.PI;scene.add(player);
+ player.position.set(66,heightAt(66,-20),-20);player.rotation.y=Math.PI;scene.add(player);
 }
 makePlayer(0);
 // A simple drivable city car with visible body, cabin, wheels and headlights.
