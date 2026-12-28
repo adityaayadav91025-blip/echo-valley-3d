@@ -315,8 +315,12 @@ function drawMap(){ctx.clearRect(0,0,180,180);ctx.save();ctx.beginPath();ctx.arc
 let credits=0,found=0,quest=0,firstPerson=false,yaw=0,pitch=-.15,yVel=0,onGround=true,elapsed=0;
 const joy={x:0,y:0},keys={};let drag=false,lastX=0,lastY=0,lookSensitivity=.004,reduceMotion=false;
 const joystick=document.querySelector('#joystick'),stick=document.querySelector('#stick');
-function joyMove(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,d=Math.hypot(dx,dy);if(d>max){dx=dx/d*max;dy=dy/d*max}joy.x=dx/max;joy.y=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
-joystick.addEventListener('pointerdown',e=>{joystick.setPointerCapture(e.pointerId);joyMove(e)});joystick.addEventListener('pointermove',e=>{if(e.buttons)joyMove(e)});function resetJoy(){joy.x=joy.y=0;stick.style.transform='translate(0,0)'}joystick.addEventListener('pointerup',resetJoy);joystick.addEventListener('pointercancel',resetJoy);
+let joyPointerId=null;
+function joyMove(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,d=Math.hypot(dx,dy);if(d>max){dx=dx/d*max;dy=dy/d*max}joy.x=THREE.MathUtils.clamp(dx/max,-1,1);joy.y=THREE.MathUtils.clamp(dy/max,-1,1);stick.style.transform=`translate(${dx}px,${dy}px)`}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointerId=e.pointerId;joystick.setPointerCapture(e.pointerId);joyMove(e)});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointerId)joyMove(e)});
+function resetJoy(e){if(e&&e.pointerId!==joyPointerId)return;joyPointerId=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)'}
+joystick.addEventListener('pointerup',resetJoy);joystick.addEventListener('pointercancel',resetJoy);joystick.addEventListener('lostpointercapture',resetJoy);
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.3||e.pointerType==='mouse'){drag=true;lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*lookSensitivity;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*lookSensitivity*.75,-.7,.35);lastX=e.clientX;lastY=e.clientY});
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')jump()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function jump(){if(onGround&&!driving){yVel=7.5;onGround=false}}
@@ -387,11 +391,15 @@ function updateTour(dt,focus){
  }
 }
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const fwd=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+joy.y,side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,moving=Math.hypot(fwd,side)>.08;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const keyForward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0),keySide=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+const fwd=THREE.MathUtils.clamp(keyForward+joy.y,-1,1),side=THREE.MathUtils.clamp(keySide+joy.x,-1,1),moving=Math.hypot(fwd,side)>.08;
 if(driving){
- carSpeed=THREE.MathUtils.damp(carSpeed,fwd<-.08?17:fwd>.08?-8:0,2.4,dt);
+ // Up on the stick (negative screen Y) is forward; down is reverse.
+ const throttle=THREE.MathUtils.clamp(-fwd,-1,1);
+ const targetSpeed=throttle>.08?17:throttle<-.08?-8:0;
+ carSpeed=THREE.MathUtils.damp(carSpeed,targetSpeed,5.5,dt);
  const oldX=car.position.x,oldZ=car.position.z;
- const nextYaw=car.rotation.y-side*dt*1.25*Math.min(1,Math.abs(carSpeed)/5);
+ const nextYaw=car.rotation.y-side*dt*1.35*Math.min(1,Math.abs(carSpeed)/3)*(carSpeed<0?-1:1);
  const nextX=THREE.MathUtils.clamp(oldX+Math.sin(nextYaw)*carSpeed*dt,-190,190);
  const nextZ=THREE.MathUtils.clamp(oldZ+Math.cos(nextYaw)*carSpeed*dt,-190,190);
  if(!hitsBuilding(nextX,nextZ,1.65)&&!hitsTraffic(nextX,nextZ)){car.rotation.y=nextYaw;car.position.x=nextX;car.position.z=nextZ}
