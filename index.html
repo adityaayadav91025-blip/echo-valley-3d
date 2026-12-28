@@ -139,7 +139,11 @@ function makeAsphaltTexture(){
 const groundMat=mat(0x67865e),roadMat=mat(0x303a43),sideMat=mat(0xa0a5a0),lineMat=mat(0xe7dfbd),bark=mat(0x594333),leaf=mat(0x315d48),leaf2=mat(0x4a7956),glass=mat(0x8bb7c8,.28,.18);
 let seed=478219;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 roadMat.map=makeAsphaltTexture();roadMat.roughness=.94;roadMat.needsUpdate=true;
-function terrain(x,z){return Math.sin(x*.026)*1.1+Math.cos(z*.031)*1.25+Math.sin((x+z)*.017)*1.2}
+// Keep the dense city district level so roads, sidewalks and building foundations meet the ground.
+function terrain(x,z){
+ if(x>-205&&x<205&&z>-112&&z<112)return 0;
+ return Math.sin(x*.026)*.55+Math.cos(z*.031)*.62+Math.sin((x+z)*.017)*.58;
+}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520,90,90),groundMat);ground.rotation.x=-Math.PI/2;const gp=ground.geometry.attributes.position;for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=-gp.getY(i);gp.setZ(i,terrain(x,z));}ground.geometry.computeVertexNormals();scene.add(ground);
 function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);parent.add(o);return o}
 function makeTree(x,z,s=1){const g=new THREE.Group();g.position.set(x,terrain(x,z),z);g.scale.setScalar(s);const t=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.4,7),bark);t.position.y=1.2;g.add(t);for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.35-i*.2,2.5,7),i%2?leaf:leaf2);c.position.y=2.4+i*.65;g.add(c)}scene.add(g)}
@@ -148,8 +152,29 @@ for(let i=0;i<360;i++){let x=(rand()-.5)*430,z=(rand()-.5)*430;if(Math.hypot(x,z
 for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=205+rand()*20,h=25+rand()*42;const m=new THREE.Mesh(new THREE.ConeGeometry(18+rand()*15,h,7),mat(0x73838a));m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);scene.add(m)}
 // Main city district with roads, sidewalks, blocks and a recognizable skyline
 const cityMats=[mat(0x879ba8),mat(0xb5a38d),mat(0x657d8d),mat(0x9c8b83),mat(0x647b72),mat(0x9aabb0)];
-function road(x,z,w,d){box(scene,x,terrain(x,z)+.08,z,w,.16,d,roadMat);if(w>d){for(let k=-w/2+4;k<w/2-2;k+=9)box(scene,x+k,terrain(x,z)+.17,z,.12,.025,.35,lineMat)}else{for(let k=-d/2+4;k<d/2-2;k+=9)box(scene,x,terrain(x,z)+.17,z+k,.35,.025,.12,lineMat)}}
-function building(x,z,w,d,h,idx){const g=new THREE.Group();g.position.set(x,terrain(x,z),z);const body=box(g,0,h/2,0,w,h,d,cityMats[idx%cityMats.length]);box(g,0,h+.12,0,w+.35,.25,d+.35,mat(0x394853));const floors=Math.floor(h/3.1);for(let f=0;f<floors;f++)for(let xx=-w/2+1.25;xx<w/2-.5;xx+=2.35){const wy=2+f*3.1;const win=new THREE.Mesh(new THREE.BoxGeometry(.92,1.18,.07),glass);win.position.set(xx,wy,d/2+.04);g.add(win);const back=win.clone();back.position.z=-d/2-.04;back.rotation.y=Math.PI;g.add(back)}scene.add(g);return g}
+function road(x,z,w,d){
+ const y=terrain(x,z)+.11;
+ const surface=box(scene,x,y,z,w,.22,d,roadMat);
+ surface.userData.road=true;
+ if(w>d){for(let k=-w/2+4;k<w/2-2;k+=9)box(scene,x+k,y+.125,z,.12,.025,.35,lineMat)}
+ else{for(let k=-d/2+4;k<d/2-2;k+=9)box(scene,x,y+.125,z+k,.35,.025,.12,lineMat)}
+}
+const buildingColliders=[];
+function building(x,z,w,d,h,idx){
+ const g=new THREE.Group();g.position.set(x,terrain(x,z),z);
+ const foundation=box(g,0,.16,0,w+.8,.32,d+.8,mat(0x59636a));
+ const body=box(g,0,.32+h/2,0,w,h,d,cityMats[idx%cityMats.length]);
+ box(g,0,h+.44,0,w+.35,.25,d+.35,mat(0x394853));
+ const floors=Math.floor(h/3.1);
+ for(let f=0;f<floors;f++)for(let xx=-w/2+1.25;xx<w/2-.5;xx+=2.35){
+  const wy=2+f*3.1+.32;
+  const win=new THREE.Mesh(new THREE.BoxGeometry(.92,1.18,.07),glass);win.position.set(xx,wy,d/2+.04);g.add(win);
+  const back=win.clone();back.position.z=-d/2-.04;back.rotation.y=Math.PI;g.add(back);
+ }
+ scene.add(g);buildingColliders.push({minX:x-w/2-1.15,maxX:x+w/2+1.15,minZ:z-d/2-1.15,maxZ:z+d/2+1.15});
+ return g;
+}
+function hitsBuilding(x,z,r=1.8){return buildingColliders.some(b=>x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)}
 for(const z of [-95,-58,-20,18,56])road(78,z,205,13);
 for(const x of [-8,30,68,106,144,182])road(x,-20,13,165);
 for(let x=0;x<6;x++)for(let z=0;z<4;z++){const bx=10+x*30,bz=-82+z*40;if((x+z)%5===0)continue;building(bx,bz,13+rand()*5,14+rand()*5,14+rand()*42,Math.floor(rand()*6))}
@@ -360,7 +385,16 @@ function updateTour(dt,focus){
 }
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const fwd=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+joy.y,side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,moving=Math.hypot(fwd,side)>.08;
-if(driving){carSpeed=THREE.MathUtils.damp(carSpeed,fwd<-.08?17:fwd>.08?-8:0,2.4,dt);car.rotation.y-=side*dt*1.25*Math.min(1,Math.abs(carSpeed)/5);car.position.x+=Math.sin(car.rotation.y)*carSpeed*dt;car.position.z+=Math.cos(car.rotation.y)*carSpeed*dt;car.position.x=THREE.MathUtils.clamp(car.position.x,-190,190);car.position.z=THREE.MathUtils.clamp(car.position.z,-190,190);car.position.y=terrain(car.position.x,car.position.z)}
+if(driving){
+ carSpeed=THREE.MathUtils.damp(carSpeed,fwd<-.08?17:fwd>.08?-8:0,2.4,dt);
+ const oldX=car.position.x,oldZ=car.position.z;
+ const nextYaw=car.rotation.y-side*dt*1.25*Math.min(1,Math.abs(carSpeed)/5);
+ const nextX=THREE.MathUtils.clamp(oldX+Math.sin(nextYaw)*carSpeed*dt,-190,190);
+ const nextZ=THREE.MathUtils.clamp(oldZ+Math.cos(nextYaw)*carSpeed*dt,-190,190);
+ if(!hitsBuilding(nextX,nextZ,1.65)){car.rotation.y=nextYaw;car.position.x=nextX;car.position.z=nextZ}
+ else{carSpeed=0}
+ car.position.y=terrain(car.position.x,car.position.z)+.04;
+}
 else{if(moving){const speed=keys.shift?10:6.5,dx=(Math.sin(yaw)*(-fwd)+Math.cos(yaw)*side)*speed*dt,dz=(Math.cos(yaw)*fwd-Math.sin(yaw)*side)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-205,205);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-205,205);player.rotation.y=Math.atan2(dx,dz);walkPhase+=dt*10;limbs.forEach(l=>l.o.rotation.x=Math.sin(walkPhase)*.48*(l.type==='arm'?-1:1)*l.side)}yVel-=18*dt;player.position.y+=yVel*dt;const floor=terrain(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;yVel=0;onGround=true}}
 clouds.forEach((cl,i)=>{cl.position.x+=dt*(1.2+i*.08);if(cl.position.x>230)cl.position.x=-230});
 if(rainy){const rp=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=rp.getY(i)-dt*23;if(y<0){y=30+rand()*8;rp.setX(i,(rand()-.5)*62);rp.setZ(i,(rand()-.5)*62)}rp.setY(i,y)}rp.needsUpdate=true;rain.position.set((driving?car:player).position.x,0,(driving?car:player).position.z)}
