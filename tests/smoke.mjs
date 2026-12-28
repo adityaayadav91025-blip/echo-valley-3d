@@ -27,8 +27,9 @@ try {
       !(await page.locator('#brake').textContent()).includes('BRAKE / REV')) {
     throw new Error('Updated GAS and BRAKE / REV pedals are missing.');
   }
-  if (!(await page.locator('#speedometer').textContent()).includes('MAX 300')) {
-    throw new Error('Speedometer does not show the 300 km/h cap.');
+  if (!(await page.locator('#speedometer').textContent()).includes('MAX 210') ||
+      !(await page.locator('#vehicleName').textContent()).includes('CITY SEDAN')) {
+    throw new Error('Speedometer does not show the selected vehicle name and its 210 km/h cap.');
   }
   const stageSize = await page.locator('#stage').evaluate(el => ({w: el.clientWidth, h: el.clientHeight}));
   if (stageSize.w !== 844 || stageSize.h !== 390) throw new Error('Game stage is not filling the landscape viewport.');
