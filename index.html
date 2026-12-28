@@ -250,6 +250,33 @@ const car=makeCar();car.position.set(22,terrain(22,5),5);scene.add(car);let driv
 const traffic=[];for(let i=0;i<7;i++){const t=makeCar([0x477da4,0xd2b45d,0x5c987b,0xb8bec2][i%4]);t.scale.setScalar(.82);t.position.set(-18+i*29,terrain(-18+i*29,-58),-58);t.rotation.y=Math.PI/2;scene.add(t);traffic.push({o:t,s:5+rand()*4,dir:i%2?1:-1})}
 // Original Indian-inspired auto-rickshaws add variety to the city traffic.
 for(let i=0;i<3;i++){const a=makeAuto();a.position.set(-62+i*48,terrain(-62+i*48,-20),-20);a.rotation.y=Math.PI/2;scene.add(a);traffic.push({o:a,s:3.2+rand()*1.8,dir:i%2?1:-1})}
+// Original city transit: a compact Indian-style city bus with painted body, windows and wheel hubs.
+function makeBus(){
+ const g=new THREE.Group(),body=mat(0xd8b45e,.58),lower=mat(0x315e70,.65),dark=mat(0x1b252b,.85),windowMat=new THREE.MeshStandardMaterial({color:0x8eb8c4,roughness:.3,metalness:.12});
+ box(g,0,1.25,0,3.15,2.35,8.2,body);box(g,0,.48,0,3.2,.55,8.25,lower);
+ box(g,0,2.05,-.1,2.95,.72,7.75,windowMat);
+ for(const z of [-2.65,-1.1,.45,2]){box(g,-1.58,1.85,z,.08,.95,1.25,dark);box(g,1.58,1.85,z,.08,.95,1.25,dark)}
+ box(g,0,1.65,4.13,2.5,1.05,.08,windowMat);box(g,0,.95,4.2,.8,1.15,.1,dark);
+ for(const x of [-1.58,1.58])for(const z of [-2.65,2.65]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.28,14),dark);w.rotation.z=Math.PI/2;w.position.set(x,.52,z);g.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.3,12),mat(0xaab4b8,.55,.35));hub.rotation.z=Math.PI/2;hub.position.set(x*1.01,.52,z);g.add(hub)}
+ box(g,0,2.48,-3.35,1.45,.18,.08,mat(0xf3e7c7));return g;
+}
+const cityBus=makeBus();cityBus.scale.setScalar(.78);cityBus.position.set(-105,terrain(-105,-58),-58);cityBus.rotation.y=Math.PI/2;scene.add(cityBus);traffic.push({o:cityBus,s:2.8,dir:1});
+// Neighbourhood market: colourful awnings, counters and produce crates beside the main boulevard.
+const marketColors=[mat(0xc85d46),mat(0xd5a34d),mat(0x477d87),mat(0x6c8b59)];
+for(let i=0;i<4;i++){
+ const x=-91+i*13,z=-9,g=new THREE.Group();g.position.set(x,terrain(x,z),z);
+ box(g,0,1.25,0,6.2,2.5,3.8,mat(0x9a7959));box(g,0,2.65,0,6.8,.24,4.3,marketColors[i]);
+ for(let q=-2;q<=2;q+=1){box(g,q*.95,.65,1.98,.72,.75,.65,marketColors[(i+q+8)%4])}
+ for(const q of [-2.6,2.6])box(g,q,1.35,-1.65,.14,2.7,.14,mat(0x4b4037));
+ scene.add(g);
+}
+// A small original suburban rail stop adds a recognisable city landmark without copying a real station.
+const station=new THREE.Group();station.position.set(151,terrain(151,76),76);
+box(station,0,.25,0,54,.5,16,sideMat);box(station,0,4,-1,56,.35,17,mat(0x536a70));
+for(let x=-24;x<=24;x+=12){box(station,x,2.1,-1,.35,3.8,.35,stone);box(station,x,2.1,7,.35,3.8,.35,stone)}
+box(station,0,5.3,-1,26,1.5,.35,signBlue);box(station,0,5.35,-.78,21,.12,.08,signGold);
+for(const z of [-5,5]){box(station,0,.18,z,60,.12,.24,mat(0x454d50));box(station,0,.34,z+1.1,60,.12,.12,mat(0x8c9690))}
+const platformTrain=makeBus();platformTrain.scale.set(.56,.65,.72);platformTrain.position.set(-8,1.1,-1);platformTrain.rotation.y=Math.PI/2;scene.add(station);station.add(platformTrain);
 // Town residents and discovery beacons
 function npc(x,z,color=0x477d75){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.7,4,8),mat(color));body.position.y=1.25;g.add(body);const h=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),mat(0xb77f5e));h.position.y=2.12;g.add(h);g.position.set(x,terrain(x,z),z);scene.add(g);return g}
 const guide=npc(-12,5,0x438477),residents=[npc(42,30,0x9b6b50),npc(115,-5,0x536c9b),npc(-48,-18,0x8a6b9d),npc(76,55,0x9a8a54)];
