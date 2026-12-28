@@ -142,8 +142,8 @@ for(let i=0;i<24;i++){const x=-10+rand()*180,z=-100+rand()*165;const pole=new TH
  }
  // City entrance gateway and sign.
  const gate=new THREE.Group();gate.position.set(-4,terrain(-4,-12),-12);
- box(gate,-34,5,0,1.2,10,1.2,stone);box(gate,26,5,0,1.2,10,1.2,stone);
- box(gate,-4,10,0,62,1.5,1.8,stone);box(gate,-4,12,0,28,2.8,.7,signBlue);
+ box(gate,-34,5,0,1.2,10,1.2,curbMat);box(gate,26,5,0,1.2,10,1.2,curbMat);
+ box(gate,-4,10,0,62,1.5,1.8,curbMat);box(gate,-4,12,0,28,2.8,.7,signBlue);
  box(gate,-4,12.1,.42,24,.12,.08,signGold);scene.add(gate);
  // Boulevard planters, trees and bus shelters.
  for(let i=0;i<12;i++){const x=-73+i*12.5,z=-6;const planter=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.35,.65,10),mat(0x777f70));planter.position.set(x,terrain(x,z)+.35,z);scene.add(planter);makeTree(x,z,.48)}
