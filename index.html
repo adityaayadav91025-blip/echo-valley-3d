@@ -186,8 +186,10 @@ for(let x=0;x<6;x++)for(let z=0;z<4;z++){const bx=10+x*30,bz=-82+z*40;if((x+z)%5
  building(27,-82,23,26,38,0);building(61,-86,20,25,33,2);
  // Bright storefronts and a pedestrian square at the city entrance
  const entrySquare=box(scene,-4,terrain(-4,-4)+.16,-4,34,.2,19,sideMat);
- for(let k=0;k<5;k++){const lampX=-55+k*25;const pole=new THREE.Group();pole.position.set(lampX,terrain(lampX,-18),-18);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,7,8),mat(0x273640));stem.position.y=3.5;pole.add(stem);const glow=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),new THREE.MeshBasicMaterial({color:0xffe5a3}));glow.position.y=7;pole.add(glow);scene.add(pole)}
-for(let i=0;i<24;i++){const x=-10+rand()*180,z=-100+rand()*165;const pole=new THREE.Group();pole.position.set(x,terrain(x,z),z);const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,6,7),mat(0x343b40));p.position.y=3;pole.add(p);const arm=box(pole,.65,5.7,0,1.3,.09,.09,mat(0x343b40));const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),mat(0xffd68a,.4));bulb.position.set(1.25,5.5,0);pole.add(bulb);scene.add(pole)}
+ // Street lamps sit on sidewalk edges, away from the asphalt.
+function streetLamp(x,z,flip=1){const pole=new THREE.Group();pole.position.set(x,terrain(x,z),z);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,6.2,8),mat(0x273640));stem.position.y=3.1;pole.add(stem);box(pole,flip*.62,5.85,0,1.25,.1,.12,mat(0x273640));const glow=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),new THREE.MeshBasicMaterial({color:0xffe5a3}));glow.position.set(flip*1.18,5.58,0);pole.add(glow);scene.add(pole)}
+for(let k=0;k<7;k++){const x=-58+k*18;streetLamp(x,-34,k%2?1:-1);streetLamp(x,-52,k%2?-1:1)}
+for(const z of [-95,-58,-20,18,56])for(let k=0;k<8;k++){const x=-178+k*48;streetLamp(x,z-8.2,k%2?1:-1);streetLamp(x,z+8.2,k%2?-1:1)}
  // DOWNTOWN DETAIL PASS: street-level city life around the spawn.
  const curbMat=mat(0x858d8b),stripeMat=mat(0xf3e8c7),signBlue=mat(0x17465a),signGold=mat(0xd49a4e),awningMats=[mat(0xc65b45),mat(0x477c8a),mat(0xd4a14c)];
  function sidewalk(x,z,w,d){box(scene,x,terrain(x,z)+.22,z,w,.32,d,curbMat)}
@@ -272,9 +274,9 @@ function makeAuto(){
  const roof=box(g,0,1.62,-.05,1.72,.14,2.35,green);return g;
 }
 const car=makeCar();car.position.set(22,terrain(22,5),5);scene.add(car);let driving=false,carSpeed=0;
-const traffic=[];for(let i=0;i<7;i++){const t=makeCar([0x477da4,0xd2b45d,0x5c987b,0xb8bec2][i%4]);t.scale.setScalar(.82);t.position.set(-18+i*29,terrain(-18+i*29,-58),-58);t.rotation.y=Math.PI/2;scene.add(t);traffic.push({o:t,s:5+rand()*4,dir:i%2?1:-1})}
+const traffic=[];for(let i=0;i<7;i++){const t=makeCar([0x477da4,0xd2b45d,0x5c987b,0xb8bec2][i%4]);t.scale.setScalar(.82);t.position.set(-18+i*29,terrain(-18+i*29,-58),-58);t.rotation.y=Math.PI/2;scene.add(t);traffic.push({o:t,s:5+rand()*4,dir:i%2?1:-1,r:2.45})}
 // Original Indian-inspired auto-rickshaws add variety to the city traffic.
-for(let i=0;i<3;i++){const a=makeAuto();a.position.set(-62+i*48,terrain(-62+i*48,-20),-20);a.rotation.y=Math.PI/2;scene.add(a);traffic.push({o:a,s:3.2+rand()*1.8,dir:i%2?1:-1})}
+for(let i=0;i<3;i++){const a=makeAuto();a.position.set(-62+i*48,terrain(-62+i*48,-20),-20);a.rotation.y=Math.PI/2;scene.add(a);traffic.push({o:a,s:3.2+rand()*1.8,dir:i%2?1:-1,r:1.85})}
 // Original city transit: a compact Indian-style city bus with painted body, windows and wheel hubs.
 function makeBus(){
  const g=new THREE.Group(),body=mat(0xd8b45e,.58),lower=mat(0x315e70,.65),dark=mat(0x1b252b,.85),windowMat=new THREE.MeshStandardMaterial({color:0x8eb8c4,roughness:.3,metalness:.12});
@@ -285,7 +287,8 @@ function makeBus(){
  for(const x of [-1.58,1.58])for(const z of [-2.65,2.65]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.28,14),dark);w.rotation.z=Math.PI/2;w.position.set(x,.52,z);g.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.3,12),mat(0xaab4b8,.55,.35));hub.rotation.z=Math.PI/2;hub.position.set(x*1.01,.52,z);g.add(hub)}
  box(g,0,2.48,-3.35,1.45,.18,.08,mat(0xf3e7c7));return g;
 }
-const cityBus=makeBus();cityBus.scale.setScalar(.78);cityBus.position.set(-105,terrain(-105,-58),-58);cityBus.rotation.y=Math.PI/2;scene.add(cityBus);traffic.push({o:cityBus,s:2.8,dir:1});
+const cityBus=makeBus();cityBus.scale.setScalar(.78);cityBus.position.set(-105,terrain(-105,-58),-58);cityBus.rotation.y=Math.PI/2;scene.add(cityBus);traffic.push({o:cityBus,s:2.8,dir:1,r:4.15});
+function hitsTraffic(x,z,carRadius=2.35){return traffic.some(t=>{const dx=x-t.o.position.x,dz=z-t.o.position.z;return dx*dx+dz*dz<(carRadius+t.r)*(carRadius+t.r)})}
 // Neighbourhood market: colourful awnings, counters and produce crates beside the main boulevard.
 const marketColors=[mat(0xc85d46),mat(0xd5a34d),mat(0x477d87),mat(0x6c8b59)];
 for(let i=0;i<4;i++){
@@ -391,7 +394,7 @@ if(driving){
  const nextYaw=car.rotation.y-side*dt*1.25*Math.min(1,Math.abs(carSpeed)/5);
  const nextX=THREE.MathUtils.clamp(oldX+Math.sin(nextYaw)*carSpeed*dt,-190,190);
  const nextZ=THREE.MathUtils.clamp(oldZ+Math.cos(nextYaw)*carSpeed*dt,-190,190);
- if(!hitsBuilding(nextX,nextZ,1.65)){car.rotation.y=nextYaw;car.position.x=nextX;car.position.z=nextZ}
+ if(!hitsBuilding(nextX,nextZ,1.65)&&!hitsTraffic(nextX,nextZ)){car.rotation.y=nextYaw;car.position.x=nextX;car.position.z=nextZ}
  else{carSpeed=0}
  car.position.y=terrain(car.position.x,car.position.z)+.04;
 }
