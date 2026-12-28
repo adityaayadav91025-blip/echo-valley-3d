@@ -574,7 +574,8 @@ document.querySelectorAll('.mapChoice').forEach(btn=>btn.addEventListener('click
  document.querySelector('#district').textContent='OPEN WORLD · '+d.label;
  mapPanel.style.display='none';toast('Arrived at '+d.label);
 }));
-\nconst clock=new THREE.Clock();
+
+const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const keyForward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0),keySide=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
 const fwd=THREE.MathUtils.clamp(keyForward+joy.y,-1,1),side=THREE.MathUtils.clamp(keySide+joy.x,-1,1),moving=Math.hypot(fwd,side)>.08;
 if(driving){
