@@ -213,16 +213,35 @@ function road(x,z,w,d){
  else{for(let k=-d/2+4;k<d/2-2;k+=9)box(scene,x,y+.125,z+k,.35,.025,.12,lineMat)}
 }
 const buildingColliders=[];
+const facadeTrim=mat(0x394853,.72,.18),balconyMat=mat(0x6e7d82,.68,.25);
 function building(x,z,w,d,h,idx){
  const g=new THREE.Group();g.position.set(x,terrain(x,z),z);
- const foundation=box(g,0,.16,0,w+.8,.32,d+.8,mat(0x59636a));
- const body=box(g,0,.32+h/2,0,w,h,d,cityMats[idx%cityMats.length]);
- box(g,0,h+.44,0,w+.35,.25,d+.35,mat(0x394853));
+ box(g,0,.16,0,w+.8,.32,d+.8,mat(0x59636a));
+ box(g,0,.32+h/2,0,w,h,d,cityMats[idx%cityMats.length]);
+ box(g,0,h+.44,0,w+.35,.25,d+.35,facadeTrim);
  const floors=Math.floor(h/3.1);
- for(let f=0;f<floors;f++)for(let xx=-w/2+1.25;xx<w/2-.5;xx+=2.35){
+ for(let f=0;f<floors;f++){
   const wy=2+f*3.1+.32;
-  const win=new THREE.Mesh(new THREE.BoxGeometry(.92,1.18,.07),glass);win.position.set(xx,wy,d/2+.04);g.add(win);
-  const back=win.clone();back.position.z=-d/2-.04;back.rotation.y=Math.PI;g.add(back);
+  for(let xx=-w/2+1.25;xx<w/2-.5;xx+=2.35){
+   const win=new THREE.Mesh(new THREE.BoxGeometry(.92,1.18,.07),glass);win.position.set(xx,wy,d/2+.04);g.add(win);
+   const back=win.clone();back.position.z=-d/2-.04;back.rotation.y=Math.PI;g.add(back);
+  }
+  // Side-facing windows make towers read as complete 3D buildings from the street.
+  if(f%2===0)for(let zz=-d/2+2;zz<d/2-1;zz+=3.6){
+   const sideWin=new THREE.Mesh(new THREE.BoxGeometry(.07,1.05,1.05),glass);
+   sideWin.position.set(w/2+.04,wy,zz);g.add(sideWin);
+   const opposite=sideWin.clone();opposite.position.x=-w/2-.04;g.add(opposite);
+  }
+  // Thin slab lines and occasional balcony rails break up the plain box silhouette.
+  if(f>0&&f%2===0){
+   const ledge=box(g,0,wy+1.05,0,w+.16,.12,d+.16,balconyMat);
+   ledge.material=balconyMat;
+  }
+ }
+ // A low parapet and compact rooftop utility block add a believable skyline profile.
+ box(g,0,h+.72,0,w+.5,.28,d+.5,facadeTrim);
+ if(h>22){
+  box(g,w*.22,h+1.25,-d*.12,Math.min(4,w*.32),.8,Math.min(4,d*.32),cityMats[(idx+2)%cityMats.length]);
  }
  scene.add(g);buildingColliders.push({minX:x-w/2-1.15,maxX:x+w/2+1.15,minZ:z-d/2-1.15,maxZ:z+d/2+1.15});
  return g;
