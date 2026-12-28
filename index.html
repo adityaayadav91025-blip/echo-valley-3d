@@ -111,7 +111,7 @@ h1{margin:6px 0;color:var(--gold);font-size:clamp(25px,5vw,54px);letter-spacing:
   <div class="panel" id="mission"><strong id="missionTitle">WELCOME TO ECHO VALLEY</strong><span id="missionText">Meet the town guide, then find 4 glowing echoes.</span></div>
   <div id="mapPanel"><div id="mapLabel">WORLD RADAR</div><canvas id="minimap" width="180" height="180"></canvas></div>
   <div id="joystick"><div id="stick"></div></div>
-  <div id="actions"><button id="interact">INTERACT</button><button id="mapOpen">MAPS</button><button id="drive">ENTER CAR</button><button id="camera">CAMERA</button><button id="cycle">DAY/NIGHT</button><button id="weather">WEATHER</button><button id="save">SAVE</button><button id="wardrobe">OUTFIT</button><button id="settings">SETTINGS</button><button id="tour">TOUR</button></div><div id="steerControls" aria-label="Car steering"><button id="steerLeft" type="button">◀ LEFT</button><button id="steerRight" type="button">RIGHT ▶</button></div><div id="footControls"><button id="sprint" aria-pressed="false">RUN<br>OFF</button><button id="jump">JUMP</button></div><div id="driveControls"><button id="accelerator">▲ GAS</button><button id="brake">■ BRAKE / REV</button><button id="handbrake">PARK</button><button id="exitCar">EXIT CAR</button></div><div id="speedometer" aria-live="polite"><div class="speedTop"><span id="gearValue">READY</span><span>MAX 300</span></div><div class="speedRead"><span id="speedValue">0</span><small>km/h</small></div><div class="speedTrack"><div id="speedFill"></div></div></div>
+  <div id="actions"><button id="interact">INTERACT</button><button id="mapOpen">MAPS</button><button id="drive">ENTER CAR</button><button id="changeCar">CHANGE CAR</button><button id="camera">CAMERA</button><button id="cycle">DAY/NIGHT</button><button id="weather">WEATHER</button><button id="save">SAVE</button><button id="wardrobe">OUTFIT</button><button id="settings">SETTINGS</button><button id="tour">TOUR</button></div><div id="steerControls" aria-label="Car steering"><button id="steerLeft" type="button">◀ LEFT</button><button id="steerRight" type="button">RIGHT ▶</button></div><div id="footControls"><button id="sprint" aria-pressed="false">RUN<br>OFF</button><button id="jump">JUMP</button></div><div id="driveControls"><button id="accelerator">▲ GAS</button><button id="brake">■ BRAKE / REV</button><button id="handbrake">PARK</button><button id="exitCar">EXIT CAR</button></div><div id="speedometer" aria-live="polite"><div class="speedTop"><span id="gearValue">READY</span><span>MAX 300</span></div><div class="speedRead"><span id="speedValue">0</span><small>km/h</small></div><div class="speedTrack"><div id="speedFill"></div></div></div>
   <div id="hint">Left stick / WASD to move · drag screen / mouse to look</div><div id="toast"></div>
  </div>
  <section id="mapSelectPanel" aria-label="Open world map selection">
@@ -418,7 +418,7 @@ function makePlayer(i){
 }
 makePlayer(0);
 // Player vehicle plus roaming traffic
-function makeCar(color=0xc64d35){
+function makeCar(color=0xc64d35,style="sedan"){
  const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.42,roughness:.3}),rubber=mat(0x101418,.92),rimMat=mat(0xb8c5ca,.28,.55),hubMat=mat(0x283640,.5,.35),chrome=mat(0xaab8bd,.28,.7),dark=mat(0x182127,.65),lamp=new THREE.MeshStandardMaterial({color:0xfff0c8,emissive:0xffd28a,emissiveIntensity:1.1}),tail=new THREE.MeshStandardMaterial({color:0xc92822,emissive:0x8c100b,emissiveIntensity:.8});
  g.userData.wheels=[];g.userData.frontWheels=[];
  // Low, sculpted sedan body with bonnet, cabin and rear deck.
@@ -449,6 +449,17 @@ function makeCar(color=0xc64d35){
  // Roof glass pillars and subtle roof rails.
  for(const x of [-.84,.84]){box(g,x,1.5,.78,.07,.82,.08,dark);box(g,x,1.5,-1.34,.07,.82,.08,dark)}
  box(g,0,1.95,-.25,1.55,.06,1.72,paint);
+ if(style!=="sedan"){
+  box(g,0,.43,2.34,2.35,.09,.34,dark);
+  box(g,0,.49,-2.27,2.3,.12,.3,dark);
+  for(const x of [-1,1]){
+   box(g,x*1.02,.76,-.35,.12,.22,.9,dark);
+   box(g,x*1.03,.86,-.42,.08,.07,.58,chrome);
+  }
+  box(g,0,1.58,-2.03,1.95,.1,.18,dark);
+  for(const x of [-.72,.72])box(g,x,1.39,-2.02,.07,.34,.08,chrome);
+  if(style==="track")box(g,0,1.08,-.25,.55,.12,.8,dark);
+ }
  return g;
 }
 function makeAuto(){
@@ -460,6 +471,17 @@ function makeAuto(){
  const roof=box(g,0,1.62,-.05,1.72,.14,2.35,green);return g;
 }
 const car=makeCar();car.position.set(22,terrain(22,5),5);scene.add(car);let driving=false,carSpeed=0;
+const carModels=[{name:"City Sedan",style:"sedan",color:0xc64d35},{name:"Apex GT",style:"gt",color:0x1685c7},{name:"Vortex Hyper",style:"hyper",color:0xd7dce2},{name:"Raptor Track",style:"track",color:0xc52b32}];
+let selectedCar=0;
+function selectCarModel(index){
+ const spec=carModels[index],model=makeCar(spec.color,spec.style);
+ for(const child of [...car.children])if(child!==cockpit)car.remove(child);
+ for(const child of [...model.children])car.add(child);
+ car.userData.wheels=model.userData.wheels;
+ car.userData.frontWheels=model.userData.frontWheels;
+ car.scale.set(1,1,1);carSpeed=0;steerCurrent=0;
+ selectedCar=index;toast("Selected: "+spec.name);
+}
 // Driver cockpit: a small 3D dashboard and steering wheel attached to the player's car.
 const cockpit=new THREE.Group();car.add(cockpit);
 const dashMat=mat(0x18242b,.82),wheelMat=mat(0x11191e,.5),metalMat=mat(0x9aaab2,.35);
@@ -534,7 +556,8 @@ function loadGame(){try{const raw=localStorage.getItem('echo-valley-save-v2');if
 document.querySelector('#save').addEventListener('click',()=>saveGame(true));
 
 document.querySelector('#interact').addEventListener('click',()=>{if(!driving&&player.position.distanceTo(guide.position)<5.5){if(quest===0){quest=1;toast('Guide: Find 4 glowing echoes!');updateMission()}else toast(quest>=3?'The valley is yours to explore.':'Keep exploring — you are doing great!')}});
-function exitCar(){if(!driving)return;driving=false;carSpeed=0;player.visible=true;player.position.set(car.position.x+3,terrain(car.position.x+3,car.position.z),car.position.z);document.querySelector('#driveControls').style.display='none';document.querySelector('#speedometer').style.display='none';applySteeringMode();wheel3D.visible=false;document.querySelector('#joystick').style.display='block';document.querySelector('#footControls').style.display='flex';document.querySelector('#actions').style.display='flex';Object.keys(driveInput).forEach(k=>driveInput[k]=false);Object.keys(steerInput).forEach(k=>steerInput[k]=false);toast('You left the car')}document.querySelector('#exitCar').addEventListener('click',exitCar);document.querySelector('#drive').addEventListener('click',()=>{if(driving){exitCar()}else if(player.position.distanceTo(car.position)<6){driving=true;player.visible=false;document.querySelector('#driveControls').style.display='grid';document.querySelector('#speedometer').style.display='block';applySteeringMode();document.querySelector('#joystick').style.display='none';document.querySelector('#footControls').style.display='none';document.querySelector('#actions').style.display='none';toast('GAS to accelerate · BRAKE / REV to slow or reverse')}else toast('Walk closer to your car first')});
+function exitCar(){if(!driving)return;driving=false;carSpeed=0;player.visible=true;player.position.set(car.position.x+3,terrain(car.position.x+3,car.position.z),car.position.z);document.querySelector('#driveControls').style.display='none';document.querySelector('#speedometer').style.display='none';applySteeringMode();wheel3D.visible=false;document.querySelector('#joystick').style.display='block';document.querySelector('#footControls').style.display='flex';document.querySelector('#actions').style.display='flex';Object.keys(driveInput).forEach(k=>driveInput[k]=false);Object.keys(steerInput).forEach(k=>steerInput[k]=false);toast('You left the car')}document.querySelector('#exitCar').addEventListener('click',exitCar);
+document.querySelector('#changeCar').addEventListener('click',()=>{if(driving){toast('Exit the car to change vehicle');return}selectCarModel((selectedCar+1)%carModels.length)});document.querySelector('#drive').addEventListener('click',()=>{if(driving){exitCar()}else if(player.position.distanceTo(car.position)<6){driving=true;player.visible=false;document.querySelector('#driveControls').style.display='grid';document.querySelector('#speedometer').style.display='block';applySteeringMode();document.querySelector('#joystick').style.display='none';document.querySelector('#footControls').style.display='none';document.querySelector('#actions').style.display='none';toast('GAS to accelerate · BRAKE / REV to slow or reverse')}else toast('Walk closer to your car first')});
 document.querySelector('#camera').addEventListener('click',()=>{firstPerson=!firstPerson;applySteeringMode();toast(firstPerson?'First-person view on foot · chase camera in car':'Third-person view')});
 document.querySelectorAll('.char').forEach(b=>b.addEventListener('click',()=>{chosen=Number(b.dataset.char);document.querySelectorAll('.char').forEach(q=>q.classList.toggle('selected',q===b));makePlayer(chosen)}));
 const wardrobePanel=document.querySelector('#wardrobePanel'),settingsPanel=document.querySelector('#settingsPanel');
