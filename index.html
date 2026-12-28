@@ -88,6 +88,15 @@ h1{margin:6px 0;color:var(--gold);font-size:clamp(25px,5vw,54px);letter-spacing:
 .settingRow input{max-width:145px;accent-color:#d5a253}
 #actions{top:12%;right:2%;max-width:42%;gap:4px}#actions button{padding:6px 7px;min-height:30px;font-size:9px}#footControls{right:3%;bottom:5%;gap:7px}#footControls button{width:68px;height:68px;font-size:10px}#driveControls{right:3%;bottom:5%;gap:6px}#driveControls button{min-width:70px;min-height:50px;padding:7px 8px;font-size:10px}#joystick{width:112px;height:112px;left:3%;bottom:5%}#hint{bottom:1%;max-width:90%;white-space:normal;text-align:center}}
 @media(max-height:420px){#card{padding:10px 18px}#card p{margin:4px auto 7px}#characters{margin:6px 0}button{min-height:34px;padding:7px 10px}#mapPanel{top:19%}}
+#mapSelectPanel{position:absolute;z-index:14;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,94vw);max-height:88dvh;overflow:auto;padding:16px;background:linear-gradient(145deg,#071725f7,#102a3bf7);border:1px solid #f4cf8380;border-radius:20px;box-shadow:0 18px 60px #000c;display:none;pointer-events:auto}
+#mapSelectPanel h2{margin:0;color:var(--gold);font-size:clamp(17px,2.5vw,25px);letter-spacing:.1em}
+#mapSelectPanel p{margin:5px 0 12px;color:#bfd0db;font-size:12px}
+#mapGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.mapChoice{min-height:88px;text-align:left;padding:11px;background:linear-gradient(145deg,#173448,#0b1d2a);border:1px solid #ffffff35;border-radius:13px}
+.mapChoice b{display:block;color:#f4cf83;font-size:clamp(10px,1.2vw,14px);margin-bottom:5px}
+.mapChoice span{display:block;color:#c7d5df;font-size:10px;line-height:1.35}
+#mapSelectPanel .panelActions{margin-top:12px}
+@media(max-width:560px){#mapGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.mapChoice{min-height:76px;padding:8px}#mapSelectPanel{padding:12px}}
 </style>
 </head>
 <body>
@@ -102,10 +111,21 @@ h1{margin:6px 0;color:var(--gold);font-size:clamp(25px,5vw,54px);letter-spacing:
   <div class="panel" id="mission"><strong id="missionTitle">WELCOME TO ECHO VALLEY</strong><span id="missionText">Meet the town guide, then find 4 glowing echoes.</span></div>
   <div id="mapPanel"><div id="mapLabel">WORLD RADAR</div><canvas id="minimap" width="180" height="180"></canvas></div>
   <div id="joystick"><div id="stick"></div></div>
-  <div id="actions"><button id="interact">INTERACT</button><button id="drive">ENTER CAR</button><button id="camera">CAMERA</button><button id="cycle">DAY/NIGHT</button><button id="weather">WEATHER</button><button id="save">SAVE</button><button id="wardrobe">OUTFIT</button><button id="settings">SETTINGS</button><button id="tour">TOUR</button></div><div id="steerControls" aria-label="Car steering"><button id="steerLeft" type="button">◀ LEFT</button><button id="steerRight" type="button">RIGHT ▶</button></div><div id="footControls"><button id="sprint" aria-pressed="false">RUN<br>OFF</button><button id="jump">JUMP</button></div><div id="driveControls"><button id="accelerator">▲ GAS</button><button id="brake">■ BRAKE / REV</button><button id="handbrake">PARK</button><button id="exitCar">EXIT CAR</button></div><div id="speedometer" aria-live="polite"><div class="speedTop"><span id="gearValue">READY</span><span>MAX 140</span></div><div class="speedRead"><span id="speedValue">0</span><small>km/h</small></div><div class="speedTrack"><div id="speedFill"></div></div></div>
+  <div id="actions"><button id="interact">INTERACT</button><button id="mapOpen">MAPS</button><button id="drive">ENTER CAR</button><button id="camera">CAMERA</button><button id="cycle">DAY/NIGHT</button><button id="weather">WEATHER</button><button id="save">SAVE</button><button id="wardrobe">OUTFIT</button><button id="settings">SETTINGS</button><button id="tour">TOUR</button></div><div id="steerControls" aria-label="Car steering"><button id="steerLeft" type="button">◀ LEFT</button><button id="steerRight" type="button">RIGHT ▶</button></div><div id="footControls"><button id="sprint" aria-pressed="false">RUN<br>OFF</button><button id="jump">JUMP</button></div><div id="driveControls"><button id="accelerator">▲ GAS</button><button id="brake">■ BRAKE / REV</button><button id="handbrake">PARK</button><button id="exitCar">EXIT CAR</button></div><div id="speedometer" aria-live="polite"><div class="speedTop"><span id="gearValue">READY</span><span>MAX 140</span></div><div class="speedRead"><span id="speedValue">0</span><small>km/h</small></div><div class="speedTrack"><div id="speedFill"></div></div></div>
   <div id="hint">Left stick / WASD to move · drag screen / mouse to look</div><div id="toast"></div>
  </div>
- <section id="wardrobePanel" aria-label="Wardrobe">
+ <section id="mapSelectPanel" aria-label="Open world map selection">
+<h2>CHOOSE YOUR WORLD</h2><p>Six regions in one connected Echo Valley world. Select a destination to travel there.</p>
+<div id="mapGrid">
+<button class="mapChoice" data-map="mumbai"><b>01 · MUMBAI CITY</b><span>Downtown skyline · coastal boulevard · traffic</span></button>
+<button class="mapChoice" data-map="himalaya"><b>02 · HIMALAYA MOUNTAINS</b><span>Snow peaks · alpine ridge · pine forest</span></button>
+<button class="mapChoice" data-map="desert"><b>03 · DESERT STORM</b><span>Golden dunes · sandstone · desert settlement</span></button>
+<button class="mapChoice" data-map="forest"><b>04 · FOREST VALLEY</b><span>Deep green woods · stream · waterfall</span></button>
+<button class="mapChoice" data-map="island"><b>05 · ISLAND PARADISE</b><span>Tropical lagoon · sandy island · palm trees</span></button>
+<button class="mapChoice" data-map="oldtown"><b>06 · OLD TOWN</b><span>Heritage bazaar · clock tower · old houses</span></button>
+</div><div class="panelActions"><button id="mapClose" class="primary">CLOSE</button></div>
+</section>
+\n <section id="wardrobePanel" aria-label="Wardrobe">
   <h2>WARDROBE STUDIO</h2><p>Choose an original outfit palette for your explorer. Your selection is saved on this device.</p>
   <div id="outfitGrid">
    <button class="outfitChoice selected" data-outfit="0"><span class="outfitSwatch" style="background:#d68a55"></span>TRAIL</button>
@@ -532,7 +552,28 @@ function updateTour(dt,focus){
   else{tourMarkers[tourIndex].visible=true;toast('Checkpoint '+(tourIndex+1)+' / '+tourStops.length+' reached!')}
  }
 }
-const clock=new THREE.Clock();
+
+// Open-world destination selector: all six regions can be reached from the HUD.
+const mapDestinations={
+ mumbai:{x:-4,z:6,label:'MUMBAI CITY'},
+ himalaya:{x:190,z:-105,label:'HIMALAYA MOUNTAINS'},
+ desert:{x:190,z:105,label:'DESERT STORM'},
+ forest:{x:-185,z:190,label:'FOREST VALLEY'},
+ island:{x:-151,z:-205,label:'ISLAND PARADISE'},
+ oldtown:{x:-110,z:68,label:'OLD TOWN'}
+};
+const mapPanel=document.querySelector('#mapSelectPanel');
+document.querySelector('#mapOpen').addEventListener('click',()=>{mapPanel.style.display='block'});
+document.querySelector('#mapClose').addEventListener('click',()=>{mapPanel.style.display='none'});
+document.querySelectorAll('.mapChoice').forEach(btn=>btn.addEventListener('click',()=>{
+ const d=mapDestinations[btn.dataset.map];if(!d)return;
+ player.position.set(d.x,terrain(d.x,d.z),d.z);
+ if(driving){car.position.set(d.x+5,terrain(d.x+5,d.z),d.z);carSpeed=0}
+ yaw=0;pitch=0;firstPerson=false;camera.position.set(d.x,terrain(d.x,d.z)+5,d.z+10);
+ document.querySelector('#district').textContent='OPEN WORLD · '+d.label;
+ mapPanel.style.display='none';toast('Arrived at '+d.label);
+}));
+\nconst clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const keyForward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0),keySide=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
 const fwd=THREE.MathUtils.clamp(keyForward+joy.y,-1,1),side=THREE.MathUtils.clamp(keySide+joy.x,-1,1),moving=Math.hypot(fwd,side)>.08;
 if(driving){
