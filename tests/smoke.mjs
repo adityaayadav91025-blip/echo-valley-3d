@@ -39,6 +39,14 @@ try {
   await page.locator('#qualitySelect').selectOption('low');
   await page.locator('#settingsClose').click();
 
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('#start').click();
+  await page.locator('#settings').click();
+  if ((await page.locator('#qualitySelect').inputValue()) !== 'low') {
+    throw new Error('Graphics quality did not persist after reload.');
+  }
+  await page.locator('#settingsClose').click();
+
   await page.waitForFunction(() => {
     const canvas = document.querySelector('canvas');
     return !!canvas && canvas.width > 0 && canvas.height > 0;
