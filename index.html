@@ -128,7 +128,16 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(stage.cl
 scene.add(new THREE.HemisphereLight(0xdff2ff,0x4b5946,2.15));
 const sun=new THREE.DirectionalLight(0xffe0b4,2.3);sun.position.set(-80,120,65);scene.add(sun);
 const mat=(c,r=1,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+// Procedural asphalt: deterministic fine aggregate and subtle repaired patches.
+function makeAsphaltTexture(){
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ x.fillStyle='#343b40';x.fillRect(0,0,256,256);
+ for(let i=0;i<5200;i++){const v=rand();x.fillStyle=v>.82?'rgba(190,195,190,.16)':v<.12?'rgba(5,10,14,.25)':'rgba(120,130,132,.09)';const r=.25+rand()*1.25;x.beginPath();x.arc(rand()*256,rand()*256,r,0,Math.PI*2);x.fill()}
+ for(let i=0;i<7;i++){x.fillStyle='rgba(12,18,22,.10)';x.fillRect(rand()*256,rand()*256,12+rand()*50,1+rand()*3)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.colorSpace=THREE.SRGBColorSpace;return t
+}
 const groundMat=mat(0x67865e),roadMat=mat(0x303a43),sideMat=mat(0xa0a5a0),lineMat=mat(0xe7dfbd),bark=mat(0x594333),leaf=mat(0x315d48),leaf2=mat(0x4a7956),glass=mat(0x8bb7c8,.28,.18);
+roadMat.map=makeAsphaltTexture();roadMat.roughness=.94;roadMat.needsUpdate=true;
 let seed=478219;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 function terrain(x,z){return Math.sin(x*.026)*1.1+Math.cos(z*.031)*1.25+Math.sin((x+z)*.017)*1.2}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520,90,90),groundMat);ground.rotation.x=-Math.PI/2;const gp=ground.geometry.attributes.position;for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=-gp.getY(i);gp.setZ(i,terrain(x,z));}ground.geometry.computeVertexNormals();scene.add(ground);
@@ -229,8 +238,18 @@ function makePlayer(i){if(player)scene.remove(player);limbs=[];player=new THREE.
 makePlayer(0);
 // Player vehicle plus roaming traffic
 function makeCar(color=0xc64d35){const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.25,roughness:.42});box(g,0,.75,0,2.2,.65,4,paint);box(g,0,1.42,-.25,1.72,.85,2.05,glass);for(const x of [-1,1])for(const z of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.27,12),mat(0x14191e));w.rotation.z=Math.PI/2;w.position.set(x,.42,z);g.add(w)}for(const x of [-.72,.72]){const l=new THREE.Mesh(new THREE.BoxGeometry(.4,.2,.08),windowGlow);l.position.set(x,.9,2.02);g.add(l)}return g}
+function makeAuto(){
+ const g=new THREE.Group(),green=mat(0x1f725c,.62),black=mat(0x20282b,.88),canopy=mat(0x242b2b,.78),lamp=new THREE.MeshStandardMaterial({color:0xffe7ad,emissive:0xffbd59,emissiveIntensity:.6});
+ box(g,0,.72,0,1.65,.72,2.45,green);box(g,0,1.48,-.05,1.58,.12,2.25,canopy);
+ box(g,0,1.15,-.72,1.42,.78,.08,glass);box(g,-.72,1.1,.28,.09,.85,1.15,black);box(g,.72,1.1,.28,.09,.85,1.15,black);
+ for(const z of [-.82,.88]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,12),black);w.rotation.z=Math.PI/2;w.position.set(z===-.82?-.82:.82,.36,z);g.add(w)}
+ const front=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.08),lamp);front.position.set(0,.92,1.25);g.add(front);
+ const roof=box(g,0,1.62,-.05,1.72,.14,2.35,green);return g;
+}
 const car=makeCar();car.position.set(22,terrain(22,5),5);scene.add(car);let driving=false,carSpeed=0;
 const traffic=[];for(let i=0;i<7;i++){const t=makeCar([0x477da4,0xd2b45d,0x5c987b,0xb8bec2][i%4]);t.scale.setScalar(.82);t.position.set(-18+i*29,terrain(-18+i*29,-58),-58);t.rotation.y=Math.PI/2;scene.add(t);traffic.push({o:t,s:5+rand()*4,dir:i%2?1:-1})}
+// Original Indian-inspired auto-rickshaws add variety to the city traffic.
+for(let i=0;i<3;i++){const a=makeAuto();a.position.set(-62+i*48,terrain(-62+i*48,-20),-20);a.rotation.y=Math.PI/2;scene.add(a);traffic.push({o:a,s:3.2+rand()*1.8,dir:i%2?1:-1})}
 // Town residents and discovery beacons
 function npc(x,z,color=0x477d75){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.7,4,8),mat(color));body.position.y=1.25;g.add(body);const h=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),mat(0xb77f5e));h.position.y=2.12;g.add(h);g.position.set(x,terrain(x,z),z);scene.add(g);return g}
 const guide=npc(-12,5,0x438477),residents=[npc(42,30,0x9b6b50),npc(115,-5,0x536c9b),npc(-48,-18,0x8a6b9d),npc(76,55,0x9a8a54)];
@@ -250,7 +269,7 @@ document.querySelector('#jump').addEventListener('pointerdown',jump);
 let toastTimer;function toast(s){const e=document.querySelector('#toast');e.textContent=s;e.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.style.opacity=0,1900)}
 function updateMission(){const titles=['WELCOME TO ECHO VALLEY','THE FIRST DISCOVERY','CITY EXPLORER','VALLEY CHAMPION'];const texts=['Meet the town guide to begin your first task.','Collect 4 glowing echoes anywhere in the valley.','Great work! Find 8 echoes and explore all three districts.','All 12 discoveries complete. You are the Echo Valley champion!'];document.querySelector('#missionTitle').textContent=titles[Math.min(quest,3)];document.querySelector('#missionText').textContent=texts[Math.min(quest,3)]}
 function saveGame(showMessage=true){try{const data={x:player.position.x,z:player.position.z,credits,found,quest,active:discoveries.map(d=>d.active),chosen,outfitIndex,nightMode,rainy};localStorage.setItem('echo-valley-save-v2',JSON.stringify(data));if(showMessage)toast('Progress saved on this device')}catch(e){if(showMessage)toast('Save is unavailable in this browser')}}
-function loadGame(){try{const raw=localStorage.getItem('echo-valley-save-v2');if(!raw)return;const d=JSON.parse(raw);if(Number.isFinite(d.x)&&Number.isFinite(d.z))player.position.set(d.x,terrain(d.x,d.z),d.z);credits=Math.max(0,Number(d.credits)||0);chosen=Math.max(0,Math.min(2,Number(d.chosen)||0));outfitIndex=Math.max(0,Math.min(5,Number(d.outfitIndex)||0));makePlayer(chosen);document.querySelectorAll(".outfitChoice").forEach(b=>b.classList.toggle("selected",Number(b.dataset.outfit)===outfitIndex));if(d.nightMode){nightMode=true;scene.background.set(0x101c36);scene.fog.color.set(0x101c36);sun.intensity=.42;sun.color.set(0x8aa8ff)}if(d.rainy){rainy=true;rain.visible=true}quest=Math.max(0,Math.min(3,Number(d.quest)||0));let restored=0;discoveries.forEach((item,i)=>{item.active=Array.isArray(d.active)?d.active[i]!==false:true;if(!item.active){scene.remove(item.g);restored++}});found=Math.max(Number(d.found)||0,restored);document.querySelector('#credits').textContent=credits;document.querySelector('#found').textContent=found+' / 12';updateMission()}catch(e){console.warn('Save data could not be loaded',e)}}
+function loadGame(){try{const raw=localStorage.getItem('echo-valley-save-v2');if(!raw)return;const d=JSON.parse(raw);if(Number.isFinite(d.x)&&Number.isFinite(d.z))player.position.set(d.x,terrain(d.x,d.z),d.z);credits=Math.max(0,Number(d.credits)||0);chosen=Math.max(0,Math.min(2,Number(d.chosen)||0));outfitIndex=Math.max(0,Math.min(5,Number(d.outfitIndex)||0));makePlayer(chosen);document.querySelectorAll(".outfitChoice").forEach(b=>b.classList.toggle("selected",Number(b.dataset.outfit)===outfitIndex));if(d.nightMode){nightMode=true;scene.background.set(0x101c36);scene.fog.color.set(0x101c36);sun.intensity=.42;sun.color.set(0x8aa8ff)}if(d.rainy){rainy=true;rain.visible=true;puddles.forEach(p=>p.visible=true);roadMat.roughness=.34;roadMat.metalness=.12;roadMat.color.set(0x26353d)}quest=Math.max(0,Math.min(3,Number(d.quest)||0));let restored=0;discoveries.forEach((item,i)=>{item.active=Array.isArray(d.active)?d.active[i]!==false:true;if(!item.active){scene.remove(item.g);restored++}});found=Math.max(Number(d.found)||0,restored);document.querySelector('#credits').textContent=credits;document.querySelector('#found').textContent=found+' / 12';updateMission()}catch(e){console.warn('Save data could not be loaded',e)}}
 document.querySelector('#save').addEventListener('click',()=>saveGame(true));
 
 document.querySelector('#interact').addEventListener('click',()=>{if(!driving&&player.position.distanceTo(guide.position)<5.5){if(quest===0){quest=1;toast('Guide: Find 4 glowing echoes!');updateMission()}else toast(quest>=3?'The valley is yours to explore.':'Keep exploring — you are doing great!')}});
@@ -282,7 +301,9 @@ let nightMode=false;document.querySelector('#cycle').addEventListener('click',()
  rainGeo.setAttribute('position',new THREE.BufferAttribute(rainData,3));
  const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb9e2f3,size:.17,transparent:true,opacity:.72}));
  rain.visible=false;scene.add(rain);let rainy=false;
- document.querySelector('#weather').addEventListener('click',()=>{rainy=!rainy;rain.visible=rainy;toast(rainy?'Rain started over Echo Valley':'Rain stopped')});
+ // Small puddle decals are toggled with rain; road material becomes darker and glossier.
+ const puddles=[];for(let i=0;i<34;i++){const x=-88+rand()*176,z=-92+rand()*160;const p=new THREE.Mesh(new THREE.CircleGeometry(.7+rand()*1.8,12),new THREE.MeshStandardMaterial({color:0x527987,metalness:.28,roughness:.12,transparent:true,opacity:.46,depthWrite:false}));p.rotation.x=-Math.PI/2;p.position.set(x,terrain(x,z)+.205,z);p.visible=false;scene.add(p);puddles.push(p)}
+ document.querySelector('#weather').addEventListener('click',()=>{rainy=!rainy;rain.visible=rainy;puddles.forEach(p=>p.visible=rainy);roadMat.roughness=rainy?.34:.94;roadMat.metalness=rainy?.12:0;roadMat.color.set(rainy?0x26353d:0x303a43);toast(rainy?'Rain started · roads are wet':'Rain stopped · roads are drying')});
 // Guided scenic tour: a safe timed exploration challenge across the valley.
 const tourStops=[[-12,5],[83,82],[-78,65],[-155,-105],[52,-44]];
 let tourActive=false,tourIndex=0,tourTime=120,tourLastTick=0;
