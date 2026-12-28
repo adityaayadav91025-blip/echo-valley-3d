@@ -33,6 +33,9 @@ try {
   const stageSize = await page.locator('#stage').evaluate(el => ({w: el.clientWidth, h: el.clientHeight}));
   if (stageSize.w !== 844 || stageSize.h !== 390) throw new Error('Game stage is not filling the landscape viewport.');
 
+  await page.waitForSelector('#game canvas', { state: 'attached', timeout: 20000 }).catch(() => {
+    throw new Error('3D engine did not initialize. Browser errors: ' + pageErrors.join(' | '));
+  });
   await page.locator('.char[data-char="1"]').click();
   if (!(await page.locator('.char[data-char="1"]').evaluate(el => el.classList.contains('selected')))) {
     throw new Error('Character selection did not update.');
@@ -40,6 +43,11 @@ try {
 
   await page.locator('#start').click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#menu')).display === 'none', null, { timeout: 5000 });
+  await page.locator('#mapOpen').click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#mapSelectPanel')).display !== 'none');
+  if (await page.locator('.mapChoice').count() !== 6) throw new Error('Six world destinations are not visible.');
+  await page.locator('.mapChoice[data-map="himalaya"]').click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#mapSelectPanel')).display === 'none');
 
   // Walk from the spawn point to the parked starter car before checking vehicle-only controls.
   await page.keyboard.down('d');
