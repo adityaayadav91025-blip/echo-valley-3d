@@ -656,7 +656,7 @@ if(driving){
  else if(driveInput.park)targetSpeed=0;
  carSpeed=THREE.MathUtils.damp(carSpeed,targetSpeed,driveInput.park?13:driveInput.brake?7:2.1,dt);
  if(Math.abs(carSpeed)<.08&&!driveInput.accelerate&&!driveInput.brake)carSpeed=0;
- const steer=THREE.MathUtils.clamp((steerInput.right?1:0)-(steerInput.left?1:0)+((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0),-1,1);
+ const steer=THREE.MathUtils.clamp((steerInput.left?1:0)-(steerInput.right?1:0)+((keys.a||keys.arrowleft)?1:0)-((keys.d||keys.arrowright)?1:0),-1,1);
  steerCurrent=THREE.MathUtils.damp(steerCurrent,steer,steer===0?9:7,dt);
  const speedRatio=THREE.MathUtils.clamp(Math.abs(carSpeed)/maxForwardSpeed,0,1),turnAuthority=1-.48*speedRatio;
  if(Math.abs(carSpeed)>.65)car.rotation.y+=steerCurrent*1.42*turnAuthority*(carSpeed>=0?1:-1)*dt;
