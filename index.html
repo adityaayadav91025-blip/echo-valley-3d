@@ -124,6 +124,7 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),roa
 road(92,-20,150,15);road(92,-55,150,12);road(92,15,150,12);road(55,-20,12,105);road(92,-20,12,105);road(129,-20,12,105);
 for(let x of [67,82,105,120])for(let z of [-72,-38,0])block(x,z,10+rand()*3,12+rand()*3,12+rand()*28,Math.floor(rand()*4));
 for(let x of [48,62,78,96,114,132]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,6,7),dark);pole.position.set(x,heightAt(x,-10)+3,-10);scene.add(pole);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.38,8,8),windowMat);lamp.position.set(x,heightAt(x,-10)+6,-10);scene.add(lamp);}
+const colors=[0xd68a55,0x65a9bd,0x9c83c9];
 let chosen=0,player,bodyMat,limbs=[];
 function makePlayer(index){
  if(player)scene.remove(player);limbs=[];bodyMat=mat(colors[index]);player=new THREE.Group();
