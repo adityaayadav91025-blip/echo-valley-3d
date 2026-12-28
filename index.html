@@ -58,6 +58,16 @@ canvas{display:block;width:100%;height:100%}button{font:600 14px system-ui;color
  <div id="hint">Move with the left stick · drag to look · collect glowing echoes</div>
  <div id="toast">Echo collected!</div>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const start=document.getElementById('start');
+ const menu=document.getElementById('menu');
+ if(start&&menu) start.addEventListener('click',()=>{
+  menu.style.display='none';
+  document.body.dataset.gameStarted='true';
+ });
+});
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
