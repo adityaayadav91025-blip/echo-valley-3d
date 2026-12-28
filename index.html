@@ -58,7 +58,7 @@ h1{margin:6px 0;color:var(--gold);font-size:clamp(25px,5vw,54px);letter-spacing:
   <div class="panel" id="mission"><strong id="missionTitle">WELCOME TO ECHO VALLEY</strong><span id="missionText">Meet the town guide to begin your first task.</span></div>
   <div id="mapPanel"><div id="mapLabel">WORLD RADAR</div><canvas id="minimap" width="180" height="180"></canvas></div>
   <div id="joystick"><div id="stick"></div></div>
-  <div id="actions"><button id="interact">INTERACT</button><button id="drive">DRIVE</button><button id="camera">CAMERA</button><button id="jump">JUMP</button></div>
+  <div id="actions"><button id="interact">INTERACT</button><button id="drive">DRIVE</button><button id="camera">CAMERA</button><button id="cycle">DAY / NIGHT</button><button id="jump">JUMP</button></div>
   <div id="hint">Left stick / WASD to move · drag screen / mouse to look</div><div id="toast"></div>
  </div>
  <div id="menu">
@@ -108,6 +108,33 @@ const houseMat=mat(0xc9b99a),roof=mat(0x754b3e),wood=mat(0x674c38),windowGlow=ne
 function house(x,z,s=1){const g=new THREE.Group();g.position.set(x,terrain(x,z),z);g.scale.setScalar(s);box(g,0,2.1,0,7,4.2,6,houseMat);const r=new THREE.Mesh(new THREE.ConeGeometry(5.3,3.2,4),roof);r.position.y=5.6;r.rotation.y=Math.PI/4;g.add(r);box(g,0,1.1,3.08,1.1,2.2,.13,wood);for(const q of [-2,2])box(g,q,2.6,3.1,1,1,.12,windowGlow);scene.add(g)}
 [[-60,-15],[-42,-35],[-18,-43],[-66,22],[-36,15],[-10,-8]].forEach((p,i)=>house(p[0],p[1],.85+rand()*.3));
 const lake=new THREE.Mesh(new THREE.CircleGeometry(20,48),new THREE.MeshStandardMaterial({color:0x4b9ca8,transparent:true,opacity:.82,roughness:.2}));lake.rotation.x=-Math.PI/2;lake.position.set(-78,terrain(-78,65)+.15,65);scene.add(lake);
+
+// EXPANDED WORLD LANDMARKS: river crossing, central plaza, park and mountain lookout
+const stone=mat(0x8c9690),water= new THREE.MeshStandardMaterial({color:0x328da0,roughness:.22,metalness:.12});
+const river=new THREE.Mesh(new THREE.PlaneGeometry(520,18,1,1),water);river.rotation.x=-Math.PI/2;river.position.set(-125,.1,5);scene.add(river);
+for(let z=-3;z<=13;z+=16){box(scene,-125,1.1,z,28,1.1,3,stone);for(let x=-138;x<=-112;x+=5)box(scene,x,2,z, .35,1.8,.35,mat(0x5b625f))}
+for(let x=-140;x<=-110;x+=5){box(scene,x,2.1,-3,.3,2,.3,stone);box(scene,x,2.1,13,.3,2,.3,stone)}
+// Plaza with fountain and benches
+const plaza=box(scene,83,terrain(83,82)+.13,82,48,.22,34,sideMat);
+const fountain=new THREE.Group();fountain.position.set(83,terrain(83,82)+.3,82);
+const basin=new THREE.Mesh(new THREE.CylinderGeometry(5.2,5.2,.6,32),mat(0x879c9e));basin.position.y=.3;fountain.add(basin);
+const pool=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,.12,32),water);pool.position.y=.65;fountain.add(pool);
+const jet=new THREE.Mesh(new THREE.CylinderGeometry(.12,.3,3.5,10),new THREE.MeshStandardMaterial({color:0x9be8f2,transparent:true,opacity:.75}));jet.position.y=2.4;fountain.add(jet);scene.add(fountain);
+for(let i=0;i<6;i++){const b=box(scene,62+i*8,terrain(62+i*8,99)+.65,99,3,.7,.7,wood);box(scene,62+i*8,terrain(62+i*8,99)+1.1,99,3,.18,.8,mat(0x9b8060))}
+for(let i=0;i<35;i++){let x=45+rand()*75,z=65+rand()*50;if(Math.abs(x-83)<12&&Math.abs(z-82)<12)continue;makeTree(x,z,.45+rand()*.35)}
+// A tall clock tower landmark visible above the city skyline
+const tower=new THREE.Group();tower.position.set(91,terrain(91,-5),-5);
+box(tower,0,13,0,10,26,10,mat(0xc7b99d));box(tower,0,27,0,12,2,12,roof);
+const clockFace=new THREE.Mesh(new THREE.CircleGeometry(2.2,32),mat(0xf2e5c8));clockFace.position.set(0,18,5.08);tower.add(clockFace);
+for(let a=0;a<4;a++){const roofTop=new THREE.Mesh(new THREE.ConeGeometry(4,7,4),roof);roofTop.position.set(0,31,0);roofTop.rotation.y=Math.PI/4;tower.add(roofTop)}
+scene.add(tower);
+// Hillside lookout deck and sign
+const lookout=new THREE.Group();lookout.position.set(-155,terrain(-155,-105),-105);
+box(lookout,0,1,0,18,1,12,wood);for(let x=-8;x<=8;x+=4)box(lookout,x,2.2,-5,.25,2.4,.25,stone);
+box(lookout,0,3.8,-5,18,.3,.4,wood);const sign=box(lookout,0,4.8,-5,8,1.5,.3,mat(0x365d59));scene.add(lookout);
+// Small clouds drifting high above the valley
+const clouds=[];for(let i=0;i<9;i++){const g=new THREE.Group();for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(4+rand()*2,9,7),new THREE.MeshStandardMaterial({color:0xf2f5f1,roughness:1,transparent:true,opacity:.72}));puff.position.set((j-1.5)*3,rand()*1.2,rand()*2);g.add(puff)}g.position.set((rand()-.5)*380,62+rand()*24,(rand()-.5)*360);scene.add(g);clouds.push(g)}
+
 // Player explorer with articulated limbs
 const outfits=[0xd68a55,0x65a9bd,0x9c83c9];let chosen=0,player,limbs=[],walkPhase=0;
 function makePlayer(i){if(player)scene.remove(player);limbs=[];player=new THREE.Group();const outfit=mat(outfits[i]),skin=mat(0xc99070),pants=mat(0x293847);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.72,5,10),outfit);torso.position.y=1.45;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.32,14,12),skin);head.position.y=2.35;player.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8,0,Math.PI*2,0,Math.PI*.5),mat(0x252a30));hair.position.y=2.46;player.add(hair);const pack=box(player,0,1.48,-.42,.56,.68,.25,mat(0x344b4e));for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.5,1.8,0);const am=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,4,7),outfit);am.position.y=-.28;arm.add(am);player.add(arm);limbs.push({o:arm,type:'arm',side});const leg=new THREE.Group();leg.position.set(side*.2,.75,0);const lm=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.52,4,7),pants);lm.position.y=-.23;leg.add(lm);box(leg,0,-.52,.1,.32,.18,.42,mat(0x151e26));player.add(leg);limbs.push({o:leg,type:'leg',side})}player.position.set(-4,terrain(-4,6),6);scene.add(player)}
@@ -139,10 +166,12 @@ document.querySelector('#drive').addEventListener('click',()=>{if(driving){drivi
 document.querySelector('#camera').addEventListener('click',()=>{firstPerson=!firstPerson;toast(firstPerson?'First-person view':'Third-person view')});
 document.querySelectorAll('.char').forEach(b=>b.addEventListener('click',()=>{chosen=Number(b.dataset.char);document.querySelectorAll('.char').forEach(q=>q.classList.toggle('selected',q===b));makePlayer(chosen)}));
 document.querySelector('#start').addEventListener('click',()=>{document.querySelector('#menu').style.display='none';toast('Welcome, explorer! Find the town guide.')});
+let nightMode=false;document.querySelector('#cycle').addEventListener('click',()=>{nightMode=!nightMode;scene.background.set(nightMode?0x101c36:0x9bbfce);scene.fog.color.set(nightMode?0x101c36:0x9bbfce);sun.intensity=nightMode?.42:2.3;sun.color.set(nightMode?0x8aa8ff:0xffe0b4);toast(nightMode?'Night has fallen over Echo Valley':'Morning light returns')});
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const fwd=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+joy.y,side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,moving=Math.hypot(fwd,side)>.08;
 if(driving){carSpeed=THREE.MathUtils.damp(carSpeed,fwd<-.08?17:fwd>.08?-8:0,2.4,dt);car.rotation.y-=side*dt*1.25*Math.min(1,Math.abs(carSpeed)/5);car.position.x+=Math.sin(car.rotation.y)*carSpeed*dt;car.position.z+=Math.cos(car.rotation.y)*carSpeed*dt;car.position.x=THREE.MathUtils.clamp(car.position.x,-190,190);car.position.z=THREE.MathUtils.clamp(car.position.z,-190,190);car.position.y=terrain(car.position.x,car.position.z)}
 else{if(moving){const speed=keys.shift?10:6.5,dx=(Math.sin(yaw)*(-fwd)+Math.cos(yaw)*side)*speed*dt,dz=(Math.cos(yaw)*fwd-Math.sin(yaw)*side)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-205,205);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-205,205);player.rotation.y=Math.atan2(dx,dz);walkPhase+=dt*10;limbs.forEach(l=>l.o.rotation.x=Math.sin(walkPhase)*.48*(l.type==='arm'?-1:1)*l.side)}yVel-=18*dt;player.position.y+=yVel*dt;const floor=terrain(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;yVel=0;onGround=true}}
+clouds.forEach((cl,i)=>{cl.position.x+=dt*(1.2+i*.08);if(cl.position.x>230)cl.position.x=-230});
 traffic.forEach(t=>{t.o.position.x+=t.s*t.dir*dt;if(t.o.position.x>190)t.o.position.x=-190;if(t.o.position.x< -190)t.o.position.x=190;t.o.position.y=terrain(t.o.position.x,t.o.position.z)});
 residents.forEach((n,i)=>{n.position.x+=Math.sin(elapsed*.3+i)*.003;n.rotation.y=Math.sin(elapsed*.2+i)*.15});
 const focus=driving?car:player;const near= !driving&&player.position.distanceTo(guide.position)<6;document.querySelector('#interact').style.display=near?'block':'none';
