@@ -208,7 +208,7 @@ function building(x,z,w,d,h,idx){
 }
 function hitsBuilding(x,z,r=1.8){return buildingColliders.some(b=>x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)}
 function hitsNatural(x,z,r=1.55){return naturalColliders.some(o=>{const dx=x-o.x,dz=z-o.z;return dx*dx+dz*dz<(r+o.r)*(r+o.r)})}
-function hitsWorld(x,z){return Math.abs(x)>222||Math.abs(z)>222||hitsBuilding(x,z,1.55)||hitsNatural(x,z,1.55)}
+function hitsWorld(x,z){return Math.abs(x)>238||Math.abs(z)>238||hitsBuilding(x,z,1.55)||hitsNatural(x,z,1.55)}
 for(const z of [-95,-58,-20,18,56])road(78,z,205,13);
 for(const x of [-8,30,68,106,144,182])road(x,-20,13,165);
 for(let x=0;x<6;x++)for(let z=0;z<4;z++){const bx=10+x*30,bz=-82+z*40;if((x+z)%5===0)continue;building(bx,bz,13+rand()*5,14+rand()*5,14+rand()*42,Math.floor(rand()*6))}
@@ -308,6 +308,63 @@ const clouds=[];for(let i=0;i<9;i++){const g=new THREE.Group();for(let j=0;j<4;j
 
 // Player explorer with articulated limbs
 const outfits=[0xd68a55,0x65a9bd,0x9c83c9,0x5c9b70,0xd0ae58,0xc56e83];let chosen=0,outfitIndex=0,player,limbs=[],walkPhase=0;
+
+// ECHO VALLEY — SIX CONNECTED OPEN-WORLD REGIONS (no level-loading boundaries).
+// Each region is placed inside the same continuous terrain so players can travel between them.
+const biomeRoadMat=mat(0x343b40,.72,.12),biomeLine=mat(0xe8dfc5,.8);
+function connector(x1,z1,x2,z2,w=10){
+ const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),g=new THREE.Group();
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(w,.2,len),biomeRoadMat);
+ slab.position.set(0,.12,0);slab.rotation.y=Math.atan2(dx,dz);g.position.set((x1+x2)/2,0,(z1+z2)/2);g.add(slab);
+ const dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,len*.88),biomeLine);dash.position.set(0,.235,0);dash.rotation.y=Math.atan2(dx,dz);g.add(dash);scene.add(g);
+}
+connector(-4,6,-145,-145,11);connector(-4,6,145,-145,11);connector(-4,6,-145,150,11);connector(-4,6,150,150,11);
+function biomeSign(x,z,label,sub){
+ const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d');
+ q.fillStyle='#071521';q.fillRect(0,0,512,128);q.strokeStyle='#e8c477';q.lineWidth=7;q.strokeRect(6,6,500,116);
+ q.fillStyle='#f4cf83';q.font='bold 43px system-ui';q.textAlign='center';q.fillText(label,256,57);
+ q.fillStyle='#e5edf2';q.font='24px system-ui';q.fillText(sub,256,94);
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+ const board=new THREE.Mesh(new THREE.PlaneGeometry(15,3.8),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+ board.position.set(x,5,z);scene.add(board);
+}
+// 1 — Mumbai City: existing downtown is the central hub.
+biomeSign(0, -105, 'MUMBAI CITY', 'CENTRAL DISTRICT');
+// 2 — Himalaya Mountains: alpine ridge, snow caps and a winding approach.
+const snowMat=mat(0xe8f1f4,.9),rockMat=mat(0x687982,1);
+for(let i=0;i<9;i++){
+ const x=112+(i%3)*23,z=-188+Math.floor(i/3)*22,h=30+(i%4)*10,r=15+(i%3)*4;
+ const peak=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),rockMat);peak.position.set(x,h/2-1,z);peak.rotation.y=i*.31;scene.add(peak);naturalColliders.push({x,z,r:r*.7});
+ const cap=new THREE.Mesh(new THREE.ConeGeometry(r*.43,h*.36,7),snowMat);cap.position.set(x,h*.82,z);cap.rotation.y=peak.rotation.y;scene.add(cap);
+}
+for(let i=0;i<5;i++){const x=100+i*17,z=-130-i*5;const pine=new THREE.Group();pine.position.set(x,terrain(x,z),z);pine.add(new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3,7),bark));for(let j=0;j<3;j++){const c=new THREE.Mesh(new THREE.ConeGeometry(2.6-j*.45,4.5,7),leaf);c.position.y=2+j*2;pine.add(c)}scene.add(pine)}
+biomeSign(155,-116,'HIMALAYA','SNOW RIDGE');
+// 3 — Desert Storm: warm dunes, sandstone outcrops and a roadside settlement.
+const sandMat=mat(0xc69a5b,.98),sandRock=mat(0x9a673e,.95);
+for(let i=0;i<22;i++){const x=95+rand()*105,z=70+rand()*115;const dune=new THREE.Mesh(new THREE.SphereGeometry(9+rand()*12,12,8),sandMat);dune.scale.set(1.7,.28,1);dune.position.set(x,terrain(x,z)-1.1,z);scene.add(dune)}
+for(let i=0;i<8;i++){const x=115+(i%4)*19,z=118+Math.floor(i/4)*17,h=8+rand()*12;const rock=new THREE.Mesh(new THREE.CylinderGeometry(4+rand()*2,7,h,6),sandRock);rock.position.set(x,h/2,z);scene.add(rock)}
+for(let i=0;i<5;i++){const x=118+i*12,z=95;const hut=box(scene,x,2.1,z,8,4.2,7,mat(0xb68a5c));box(scene,x,4.5,z,9,.8,8,sandRock)}
+biomeSign(155,78,'DESERT STORM','DUNE COUNTRY');
+// 4 — Forest Valley: a denser green reserve with a stream and waterfall.
+for(let i=0;i<75;i++){const x=-205+rand()*105,z=80+rand()*125;if(Math.hypot(x+150,z-150)>58)makeTree(x,z,.85+rand()*.7)}
+const forestWater=new THREE.Mesh(new THREE.PlaneGeometry(52,7),new THREE.MeshStandardMaterial({color:0x3f9fae,roughness:.2,metalness:.15}));
+forestWater.rotation.x=-Math.PI/2;forestWater.position.set(-153,.22,151);scene.add(forestWater);
+const fall=new THREE.Mesh(new THREE.BoxGeometry(2,12,7),new THREE.MeshStandardMaterial({color:0x9de4eb,transparent:true,opacity:.72}));fall.position.set(-153,6,147);scene.add(fall);
+biomeSign(-157,92,'FOREST VALLEY','GREEN RESERVE');
+// 5 — Island Paradise: lagoon, pale shore, palm grove and a bridge approach.
+const lagoon=new THREE.Mesh(new THREE.CircleGeometry(37,48),new THREE.MeshStandardMaterial({color:0x168fa9,roughness:.2,metalness:.18}));lagoon.rotation.x=-Math.PI/2;lagoon.position.set(-151,terrain(-151,-151)-.15,-151);scene.add(lagoon);
+const island=new THREE.Mesh(new THREE.CircleGeometry(19,40),mat(0xd6bd83,.95));island.rotation.x=-Math.PI/2;island.position.set(-151,terrain(-151,-151)+.18,-151);scene.add(island);
+for(let i=0;i<13;i++){const a=i/13*Math.PI*2,x=-151+Math.cos(a)*13,z=-151+Math.sin(a)*13;palm(x,z,.75+rand()*.3)}
+const islandBridge=box(scene,-111,.8,-151,42,1.1,5,mat(0x88785d));for(let i=0;i<9;i++)box(scene,-130+i*4,1.5,-154,.35,1.4,.35,wood);
+biomeSign(-155,-199,'ISLAND PARADISE','TROPICAL LAGOON');
+// 6 — Old Town: existing heritage quarter is expanded with a clock tower and bazaar lane.
+const tower=new THREE.Group();tower.position.set(-91,terrain(-91,24),24);
+box(tower,0,9,0,10,18,10,houseMat);const towerRoof=new THREE.Mesh(new THREE.ConeGeometry(7,7,4),roof);towerRoof.position.y=21;tower.add(towerRoof);
+for(const side of [-1,1]){box(tower,side*5.1,10,0,.35,13,.35,wood);box(tower,0,10,side*5.1, .35,13,.35,wood)}
+scene.add(tower);
+for(let i=0;i<7;i++){const x=-126+i*10,z=38;box(scene,x,1.8,z,7,3.6,6,houseMat);box(scene,x,3.9,z,7.8,.7,6.8,roof)}
+biomeSign(-92,57,'OLD TOWN','HERITAGE BAZAAR');
+
 function makePlayer(i){if(player)scene.remove(player);limbs=[];player=new THREE.Group();const outfit=mat(outfits[outfitIndex]),skin=mat(0xc99070),pants=mat(0x293847);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.72,5,10),outfit);torso.position.y=1.45;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.32,14,12),skin);head.position.y=2.35;player.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8,0,Math.PI*2,0,Math.PI*.5),mat(0x252a30));hair.position.y=2.46;player.add(hair);const pack=box(player,0,1.48,-.42,.56,.68,.25,mat(0x344b4e));for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.5,1.8,0);const am=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,4,7),outfit);am.position.y=-.28;arm.add(am);player.add(arm);limbs.push({o:arm,type:'arm',side});const leg=new THREE.Group();leg.position.set(side*.2,.75,0);const lm=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.52,4,7),pants);lm.position.y=-.23;leg.add(lm);box(leg,0,-.52,.1,.32,.18,.42,mat(0x151e26));player.add(leg);limbs.push({o:leg,type:'leg',side})}player.position.set(-4,terrain(-4,6),6);scene.add(player)}
 makePlayer(0);
 // Player vehicle plus roaming traffic
@@ -498,13 +555,22 @@ if(driving){
  car.position.y=terrain(car.position.x,car.position.z)+.04;
  if(car.userData.wheels)car.userData.wheels.forEach(w=>{w.rotation.x-=carSpeed*dt/.4});
 }
-else{if(moving){const speed=(keys.shift||sprintEnabled)?10:6.5,dx=(Math.sin(yaw)*(-fwd)+Math.cos(yaw)*side)*speed*dt,dz=(Math.cos(yaw)*fwd-Math.sin(yaw)*side)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-205,205);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-205,205);player.rotation.y=Math.atan2(dx,dz);walkPhase+=dt*10;limbs.forEach(l=>l.o.rotation.x=Math.sin(walkPhase)*.48*(l.type==='arm'?-1:1)*l.side)}yVel-=18*dt;player.position.y+=yVel*dt;const floor=terrain(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;yVel=0;onGround=true}}
+else{if(moving){const speed=(keys.shift||sprintEnabled)?10:6.5,dx=(Math.sin(yaw)*(-fwd)+Math.cos(yaw)*side)*speed*dt,dz=(Math.cos(yaw)*fwd-Math.sin(yaw)*side)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-232,232);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-232,232);player.rotation.y=Math.atan2(dx,dz);walkPhase+=dt*10;limbs.forEach(l=>l.o.rotation.x=Math.sin(walkPhase)*.48*(l.type==='arm'?-1:1)*l.side)}yVel-=18*dt;player.position.y+=yVel*dt;const floor=terrain(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;yVel=0;onGround=true}}
 clouds.forEach((cl,i)=>{cl.position.x+=dt*(1.2+i*.08);if(cl.position.x>230)cl.position.x=-230});
 if(rainy){const rp=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=rp.getY(i)-dt*23;if(y<0){y=30+rand()*8;rp.setX(i,(rand()-.5)*62);rp.setZ(i,(rand()-.5)*62)}rp.setY(i,y)}rp.needsUpdate=true;rain.position.set((driving?car:player).position.x,0,(driving?car:player).position.z)}
 
 traffic.forEach(t=>{t.o.position.x+=t.s*t.dir*dt;if(t.o.position.x>190)t.o.position.x=-190;if(t.o.position.x< -190)t.o.position.x=190;t.o.position.y=terrain(t.o.position.x,t.o.position.z);if(t.o.userData.wheels)t.o.userData.wheels.forEach(w=>{w.rotation.x-=t.s*t.dir*dt/.4})});
 residents.forEach((n,i)=>{n.position.x+=Math.sin(elapsed*.3+i)*.003;n.rotation.y=Math.sin(elapsed*.2+i)*.15});
-const focus=driving?car:player;updateTour(dt,focus);const near= !driving&&player.position.distanceTo(guide.position)<6;document.querySelector('#interact').style.display=near?'block':'none';
+const focus=driving?car:player;
+const wx=focus.position.x,wz=focus.position.z;
+let region='MUMBAI CITY';
+if(wx>65&&wz< -85)region='HIMALAYA MOUNTAINS';
+else if(wx>65&&wz>65)region='DESERT STORM';
+else if(wx< -75&&wz>70)region='FOREST VALLEY';
+else if(wx< -95&&wz< -95)region='ISLAND PARADISE';
+else if(wx< -35&&wz> -5&&wz<85)region='OLD TOWN';
+document.querySelector('#district').textContent='OPEN WORLD · '+region;
+updateTour(dt,focus);const near= !driving&&player.position.distanceTo(guide.position)<6;document.querySelector('#interact').style.display=near?'block':'none';
 discoveries.forEach(d=>{if(!d.active)return;d.g.rotation.y+=dt*.9;d.g.position.y=terrain(d.g.position.x,d.g.position.z)+.2+Math.sin(elapsed*2+d.phase)*.2;if(!driving&&player.position.distanceTo(d.g.position)<2.6){d.active=false;scene.remove(d.g);found++;credits+=25;document.querySelector('#found').textContent=found+' / 12';document.querySelector('#credits').textContent=credits;toast('Discovery found · +25 credits');if(quest===1&&found>=4)quest=2;if(found===12)quest=3;updateMission();saveGame(false)}});
 const target=new THREE.Vector3(focus.position.x,focus.position.y+(driving?1.7:firstPerson?2.05:2.65),focus.position.z);
 if(driving){const heading=car.rotation.y,dist=9.5;const desired=new THREE.Vector3(target.x-Math.sin(heading)*dist,target.y+4.1,target.z-Math.cos(heading)*dist);camera.position.lerp(desired,1-Math.exp(-5.2*dt));const ahead=new THREE.Vector3(target.x+Math.sin(heading)*2.2,target.y+.65,target.z+Math.cos(heading)*2.2);camera.lookAt(ahead)}
