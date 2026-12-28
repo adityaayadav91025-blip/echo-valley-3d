@@ -137,8 +137,8 @@ function makeAsphaltTexture(){
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.colorSpace=THREE.SRGBColorSpace;return t
 }
 const groundMat=mat(0x67865e),roadMat=mat(0x303a43),sideMat=mat(0xa0a5a0),lineMat=mat(0xe7dfbd),bark=mat(0x594333),leaf=mat(0x315d48),leaf2=mat(0x4a7956),glass=mat(0x8bb7c8,.28,.18);
-roadMat.map=makeAsphaltTexture();roadMat.roughness=.94;roadMat.needsUpdate=true;
 let seed=478219;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+roadMat.map=makeAsphaltTexture();roadMat.roughness=.94;roadMat.needsUpdate=true;
 function terrain(x,z){return Math.sin(x*.026)*1.1+Math.cos(z*.031)*1.25+Math.sin((x+z)*.017)*1.2}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520,90,90),groundMat);ground.rotation.x=-Math.PI/2;const gp=ground.geometry.attributes.position;for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=-gp.getY(i);gp.setZ(i,terrain(x,z));}ground.geometry.computeVertexNormals();scene.add(ground);
 function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);parent.add(o);return o}
