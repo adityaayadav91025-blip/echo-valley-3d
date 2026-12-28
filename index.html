@@ -625,7 +625,7 @@ const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const keyForward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0),keySide=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
 const fwd=THREE.MathUtils.clamp(keyForward+joy.y,-1,1),side=THREE.MathUtils.clamp(keySide+joy.x,-1,1),moving=Math.hypot(fwd,side)>.08;
 if(driving){
- // Arcade driving: the car travels only along its own heading, capped at 140 km/h.
+ // Arcade driving: the car travels only along its own heading, capped at 300 km/h.
  const maxForwardSpeed=300/3.6,reverseSpeed=8.5;
  let targetSpeed=0;
  if(driveInput.accelerate)targetSpeed=maxForwardSpeed;
