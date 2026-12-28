@@ -18,6 +18,22 @@ try {
   if (!response || !response.ok()) throw new Error('Game page did not load successfully.');
 
   await page.waitForSelector('#start', { state: 'visible', timeout: 10000 });
+  await page.waitForSelector('#steerControls');
+  if (await page.locator('#steeringWheel').count()) throw new Error('Old round steering wheel is still in the UI.');
+  if (await page.locator('#reverse').count()) throw new Error('Separate reverse pedal should be replaced by BRAKE / REV.');
+  if (!(await page.locator('#steerLeft').count()) || !(await page.locator('#steerRight').count())) {
+    throw new Error('LEFT / RIGHT steering buttons are missing.');
+  }
+  if (!(await page.locator('#accelerator').textContent()).includes('GAS') ||
+      !(await page.locator('#brake').textContent()).includes('BRAKE / REV')) {
+    throw new Error('Updated GAS and BRAKE / REV pedals are missing.');
+  }
+  if (!(await page.locator('#speedometer').textContent()).includes('MAX 140')) {
+    throw new Error('Speedometer does not show the 140 km/h cap.');
+  }
+  const stageSize = await page.locator('#stage').evaluate(el => ({w: el.clientWidth, h: el.clientHeight}));
+  if (stageSize.w !== 844 || stageSize.h !== 390) throw new Error('Game stage is not filling the landscape viewport.');
+
   await page.locator('.char[data-char="1"]').click();
   if (!(await page.locator('.char[data-char="1"]').evaluate(el => el.classList.contains('selected')))) {
     throw new Error('Character selection did not update.');
