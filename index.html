@@ -594,6 +594,12 @@ function makeBus(){
  box(g,0,2.48,-3.35,1.45,.18,.08,mat(0xf3e7c7));return g;
 }
 const cityBus=makeBus();cityBus.scale.setScalar(.78);cityBus.position.set(-105,terrain(-105,-58),-58);cityBus.rotation.y=Math.PI/2;scene.add(cityBus);traffic.push({o:cityBus,s:2.8,dir:1,r:4.15});
+ // A second moving lane makes the main shopping street feel busier.
+ for(let i=0;i<4;i++){
+  const spec=[{color:0x8b4d42,style:"sedan"},{color:0xd5d7dc,style:"gt"},{color:0x287d70,style:"sedan"},{color:0x9d793b,style:"rally"}][i],dir=i%2===0?1:-1;
+  const t=makeCar(spec.color,spec.style);t.scale.setScalar(.78);t.position.set(-48+i*34,terrain(-48+i*34,-24),-24);
+  t.rotation.y=dir>0?Math.PI/2:-Math.PI/2;scene.add(t);traffic.push({o:t,s:4.2+rand()*2.3,dir,r:2.2});
+ }
 function hitsTraffic(x,z,carRadius=2.35){return traffic.some(t=>{const dx=x-t.o.position.x,dz=z-t.o.position.z;return dx*dx+dz*dz<(carRadius+t.r)*(carRadius+t.r)})}
 // Neighbourhood market: colourful awnings, counters and produce crates beside the main boulevard.
 const marketColors=[mat(0xc85d46),mat(0xd5a34d),mat(0x477d87),mat(0x6c8b59)];
@@ -614,6 +620,26 @@ const platformTrain=makeBus();platformTrain.scale.set(.56,.65,.72);platformTrain
 // Town residents and discovery beacons
 function npc(x,z,color=0x477d75){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.7,4,8),mat(color));body.position.y=1.25;g.add(body);const h=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),mat(0xb77f5e));h.position.y=2.12;g.add(h);g.position.set(x,terrain(x,z),z);scene.add(g);return g}
 const guide=npc(-12,5,0x438477),residents=[npc(42,30,0x9b6b50),npc(115,-5,0x536c9b),npc(-48,-18,0x8a6b9d),npc(76,55,0x9a8a54)];
+// Living downtown: pedestrians walk along the sidewalks instead of standing as static props.
+const walkers=[];
+function makeWalker(x,z,color,pace,direction){
+ const g=new THREE.Group(),skin=mat(0xb98263),shirt=mat(color,.82),trousers=mat(0x293744,.9),shoes=mat(0x161d22,.9);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.62,4,8),shirt);torso.position.y=1.35;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),skin);head.position.y=2.05;g.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.23,12,8,0,Math.PI*2,0,Math.PI*.5),mat(0x25201d));hair.position.y=2.13;g.add(hair);
+ const limbs=[];
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.34,1.62,0);
+  const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.43,4,7),shirt);sleeve.position.y=-.25;arm.add(sleeve);g.add(arm);limbs.push({o:arm,side,type:'arm'});
+  const leg=new THREE.Group();leg.position.set(side*.13,.9,0);
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,4,7),trousers);thigh.position.y=-.25;leg.add(thigh);
+  const shoe=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.34),shoes);shoe.position.set(0,-.53,.08);leg.add(shoe);g.add(leg);limbs.push({o:leg,side,type:'leg'});
+ }
+ g.position.set(x,terrain(x,z),z);g.rotation.y=direction>0?Math.PI/2:-Math.PI/2;scene.add(g);
+ walkers.push({g,limbs,z,x,pace,direction,phase:rand()*Math.PI*2,minX:-69,maxX:67});
+}
+const crowdColors=[0xb65e4e,0x477c91,0xc59a4d,0x62845d,0x8b6d9f,0x9caaa9,0x3e596d];
+for(let i=0;i<14;i++){const lane=i%2===0?-41:-79,x=-62+Math.floor(i/2)*18+(rand()-.5)*4;makeWalker(x,lane,crowdColors[i%crowdColors.length],1.05+rand()*.55,i%4<2?1:-1);}
 const beaconMat=new THREE.MeshStandardMaterial({color:0x9bffe7,emissive:0x29dcb2,emissiveIntensity:2});
 const discoveries=[];for(let i=0;i<12;i++){const a=i*2.399,r=42+(i%4)*25,x=Math.cos(a)*r,z=Math.sin(a)*r;const g=new THREE.Group();const c=new THREE.Mesh(new THREE.OctahedronGeometry(.7),beaconMat);c.position.y=1.45;g.add(c);const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.045,6,24),new THREE.MeshBasicMaterial({color:0x9bffe7}));ring.rotation.x=Math.PI/2;g.add(ring);g.position.set(x,terrain(x,z),z);scene.add(g);discoveries.push({g,active:true,phase:i})}
 const map=document.querySelector('#minimap'),ctx=map.getContext('2d');function mapPoint(x,z){return{x:(x+220)/440*180,y:(z+220)/440*180}}
@@ -770,8 +796,9 @@ else{if(moving){const speed=(keys.shift||sprintEnabled)?10:6.5,dx=(Math.sin(yaw)
 clouds.forEach((cl,i)=>{cl.position.x+=dt*(1.2+i*.08);if(cl.position.x>230)cl.position.x=-230});
 if(rainy){const rp=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=rp.getY(i)-dt*23;if(y<0){y=30+rand()*8;rp.setX(i,(rand()-.5)*62);rp.setZ(i,(rand()-.5)*62)}rp.setY(i,y)}rp.needsUpdate=true;rain.position.set((driving?car:player).position.x,0,(driving?car:player).position.z)}
 
-traffic.forEach(t=>{t.o.position.x+=t.s*t.dir*dt;if(t.o.position.x>190)t.o.position.x=-190;if(t.o.position.x< -190)t.o.position.x=190;t.o.position.y=terrain(t.o.position.x,t.o.position.z);if(t.o.userData.wheels)t.o.userData.wheels.forEach(w=>{w.rotation.x-=t.s*t.dir*dt/.4})});
+traffic.forEach(t=>{t.o.position.x+=t.s*t.dir*dt;if(t.o.position.x>190)t.o.position.x=-190;if(t.o.position.x< -190)t.o.position.x=190;t.o.position.y=terrain(t.o.position.x,t.o.position.z);t.o.rotation.y=t.dir>0?Math.PI/2:-Math.PI/2;if(t.o.userData.wheels)t.o.userData.wheels.forEach(w=>{w.rotation.x-=t.s*t.dir*dt/.4})});
 residents.forEach((n,i)=>{n.position.x+=Math.sin(elapsed*.3+i)*.003;n.rotation.y=Math.sin(elapsed*.2+i)*.15});
+walkers.forEach(w=>{w.x+=w.pace*w.direction*dt;if(w.x>w.maxX||w.x<w.minX){w.direction*=-1;w.g.rotation.y=w.direction>0?Math.PI/2:-Math.PI/2}w.g.position.x=w.x;w.g.position.y=terrain(w.x,w.z);w.phase+=dt*7*w.pace;w.limbs.forEach(l=>{l.o.rotation.x=Math.sin(w.phase)*(l.type==='arm'?.38:.58)*l.side})});
 const focus=driving?car:player;
 const wx=focus.position.x,wz=focus.position.z;
 let region='MUMBAI CITY';
