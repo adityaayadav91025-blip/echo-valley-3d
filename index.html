@@ -668,6 +668,50 @@ function updateTour(dt,focus){
  }
 }
 
+// Distinct regional landmarks: lightweight procedural scenery built from shared primitives.
+function regionCone(x,z,r,h,rock,snow=false){
+ const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),rock);m.position.set(x,terrain(x,z)+h/2,z);scene.add(m);
+ if(snow){const cap=new THREE.Mesh(new THREE.ConeGeometry(r*.43,h*.28,7),mat(0xe8f1f3,.86));cap.position.set(x,terrain(x,z)+h*.82,z);scene.add(cap)}
+}
+function regionPalm(x,z,scale=1){
+ const g=new THREE.Group();g.position.set(x,terrain(x,z),z);g.scale.setScalar(scale);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,4.4,7),mat(0x795337,.92));trunk.position.y=2.2;trunk.rotation.z=-.12;g.add(trunk);
+ const crown=new THREE.Group();crown.position.set(0,4.35,0);g.add(crown);
+ for(let i=0;i<7;i++){const a=i*Math.PI*2/7,leaf=new THREE.Mesh(new THREE.ConeGeometry(.34,3.2,5),mat(i%2?0x34764c:0x438653,.9));leaf.position.set(Math.sin(a)*1.25,-.12,Math.cos(a)*1.25);leaf.rotation.z=Math.cos(a)*.95;leaf.rotation.x=Math.sin(a)*.95;leaf.scale.set(.7,1,.7);crown.add(leaf)}
+ scene.add(g);
+}
+function regionHouse(x,z,w,d,h,wall,roof){
+ const g=new THREE.Group();g.position.set(x,terrain(x,z),z);
+ box(g,0,h/2,0,w,h,d,mat(wall,.88));
+ const r=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,h*.72,4),mat(roof,.9));r.position.set(0,h+.0,0);r.rotation.y=Math.PI/4;g.add(r);
+ for(const side of [-1,1])box(g,side*w*.22,h*.43,d/2+.012,w*.22,h*.38,.035,glass);
+ box(g,0,.8,d/2+.03,.55,1.6,.06,mat(0x493326,.9));
+ scene.add(g);
+}
+// HIMALAYA: snow-capped peaks, a glacial pond and a mountain shelter.
+const himRock=mat(0x64727a,.96),iceMat=new THREE.MeshStandardMaterial({color:0x9dd7e4,roughness:.22,metalness:.18,transparent:true,opacity:.86});
+regionCone(160,-126,28,66,himRock,true);regionCone(198,-148,34,82,himRock,true);regionCone(224,-111,25,58,himRock,true);
+const glacier=new THREE.Mesh(new THREE.CircleGeometry(15,32),iceMat);glacier.rotation.x=-Math.PI/2;glacier.position.set(183,terrain(183,-91)+.14,-91);scene.add(glacier);
+regionHouse(169,-78,8,7,4.6,0x77634f,0x35434a);
+// DESERT: rolling sand mounds, rock outcrops and simple cacti.
+const sandMat=mat(0xc9a15e,.98),cactusMat=mat(0x397044,.92),duneMat=mat(0xd9b779,.99);
+for(let i=0;i<7;i++){const x=158+(i%3)*24,z=77+Math.floor(i/3)*22;const dune=new THREE.Mesh(new THREE.SphereGeometry(17,12,8),duneMat);dune.scale.set(1,.16,.72);dune.position.set(x,terrain(x,z)+1.6,z);scene.add(dune)}
+for(const [x,z] of [[169,125],[211,81],[226,137],[145,98]]){const c=new THREE.Group();c.position.set(x,terrain(x,z),z);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.38,.48,4.3,7),cactusMat);stem.position.y=2.15;c.add(stem);for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.2,.24,1.65,7),cactusMat);arm.position.set(side*.62,2.25,0);arm.rotation.z=side*-.55;c.add(arm);const tip=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.95,7),cactusMat);tip.position.set(side*1.02,2.9,0);c.add(tip)}scene.add(c)}
+regionCone(205,151,10,13,mat(0x89745d,.98));regionCone(143,145,8,10,mat(0x9b805e,.98));
+// FOREST: a denser woodland clearing with a ranger cabin and boulders.
+for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=17+(i%4)*5,x=-185+Math.cos(a)*r,z=190+Math.sin(a)*r;makeTree(x,z,1.05+(i%3)*.12)}
+regionHouse(-185,190,9,8,5,0x76543a,0x344c39);
+for(const [x,z] of [[-207,177],[-164,214],[-210,211]]){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.6,0),mat(0x59645b,.98));rock.position.set(x,terrain(x,z)+1.1,z);scene.add(rock)}
+// ISLAND: a sandy circular shore, turquoise lagoon and palms.
+const islandX=-151,islandZ=-205,islandY=terrain(islandX,islandZ);
+const lagoon=new THREE.Mesh(new THREE.CircleGeometry(39,48),new THREE.MeshStandardMaterial({color:0x258da0,roughness:.24,metalness:.12,transparent:true,opacity:.88}));lagoon.rotation.x=-Math.PI/2;lagoon.position.set(islandX,islandY+.12,islandZ);scene.add(lagoon);
+const shore=new THREE.Mesh(new THREE.CylinderGeometry(24,26,1.25,40),mat(0xd8c18b,.98));shore.position.set(islandX,islandY+.55,islandZ);scene.add(shore);
+const islandGrass=new THREE.Mesh(new THREE.CylinderGeometry(19,21,.75,40),mat(0x4e8751,.96));islandGrass.position.set(islandX,islandY+1.25,islandZ);scene.add(islandGrass);
+for(const [dx,dz] of [[-10,-7],[9,-8],[-7,10],[11,8],[0,0]])regionPalm(islandX+dx,islandZ+dz,.82+(dx===0?.15:0));
+regionHouse(islandX+4,islandZ+1,6,5,3.6,0xe5d5b1,0x986b45);
+// OLD TOWN: compact warm-coloured homes around a small paved square.
+for(const [x,z,w,d,h,c,r] of [[-126,54,7,6,4.4,0xc58f69,0x8d4938],[-110,48,8,7,5,0xd6b78b,0x8b4b3d],[-94,59,7,6,4.1,0xb9795e,0x6e3e37],[-121,79,8,7,4.7,0xd8c39a,0x765044],[-99,83,7,6,4.2,0xc89570,0x985541]])regionHouse(x,z,w,d,h,c,r);
+const oldSquare=new THREE.Mesh(new THREE.CircleGeometry(10,24),mat(0x9a8d79,.95));oldSquare.rotation.x=-Math.PI/2;oldSquare.position.set(-109,terrain(-109,66)+.16,66);scene.add(oldSquare);
 // Open-world destination selector: all six regions can be reached from the HUD.
 const mapDestinations={
  mumbai:{x:-4,z:6,label:'MUMBAI CITY'},
