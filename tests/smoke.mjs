@@ -18,7 +18,6 @@ try {
   if (!response || !response.ok()) throw new Error('Game page did not load successfully.');
 
   await page.waitForSelector('#start', { state: 'visible', timeout: 10000 });
-  await page.waitForSelector('#steerControls');
   if (await page.locator('#steeringWheel').count()) throw new Error('Old round steering wheel is still in the UI.');
   if (await page.locator('#reverse').count()) throw new Error('Separate reverse pedal should be replaced by BRAKE / REV.');
   if (!(await page.locator('#steerLeft').count()) || !(await page.locator('#steerRight').count())) {
@@ -41,6 +40,16 @@ try {
 
   await page.locator('#start').click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#menu')).display === 'none', null, { timeout: 5000 });
+
+  // Walk from the spawn point to the parked starter car before checking vehicle-only controls.
+  await page.keyboard.down('d');
+  await page.waitForTimeout(5000);
+  await page.keyboard.up('d');
+  await page.locator('#drive').click();
+  await page.waitForSelector('#steerControls', { state: 'visible', timeout: 5000 });
+  await page.waitForSelector('#driveControls', { state: 'visible', timeout: 5000 });
+  await page.waitForSelector('#speedometer', { state: 'visible', timeout: 5000 });
+  await page.locator('#exitCar').click();
 
   await page.locator('#wardrobe').click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#wardrobePanel')).display !== 'none');
