@@ -24,7 +24,7 @@
 #mapLabel{font-size:clamp(8px,.8vw,11px);font-weight:800;letter-spacing:.14em;color:var(--gold);text-align:center;margin:1px 0 5px}
 #minimap{display:block;width:100%;aspect-ratio:1;border-radius:50%}
 #hint{position:absolute;left:50%;bottom:2.5%;transform:translateX(-50%);font-size:clamp(9px,.95vw,13px);color:#fff;background:#06131dbb;border-radius:20px;padding:6px 12px;white-space:nowrap}
-#actions{position:absolute;right:2%;bottom:5%;display:flex;gap:8px;align-items:flex-end;pointer-events:auto}
+#actions{position:absolute;right:2%;bottom:5%;display:flex;gap:7px;align-items:flex-end;justify-content:flex-end;flex-wrap:wrap;max-width:64%;pointer-events:auto}
 button{font:700 clamp(10px,1vw,14px) system-ui;color:white;background:#0c2232e8;border:1px solid #ffffff45;border-radius:12px;padding:10px 14px;min-height:40px;touch-action:manipulation}
 button:active{transform:scale(.96)}#drive{background:#17634e}#jump{background:#87551e}#interact{display:none;background:#245b59}
 #joystick{position:absolute;left:2.5%;bottom:6%;width:clamp(76px,11vw,132px);height:clamp(76px,11vw,132px);border:1px solid #ffffff55;border-radius:50%;background:#06182799;pointer-events:auto;touch-action:none}
@@ -42,7 +42,7 @@ h1{margin:6px 0;color:var(--gold);font-size:clamp(25px,5vw,54px);letter-spacing:
 .swatch{display:block;width:clamp(20px,3vw,34px);height:clamp(20px,3vw,34px);border-radius:50%;margin:0 auto 5px;border:2px solid #ffffff88}
 #start{width:100%;padding:13px;background:#d5a253;color:#171b1c;border:0;font-size:clamp(12px,1.3vw,17px)}
 #sub{font-size:clamp(8px,.8vw,11px);color:#8fa5b5;margin-top:10px}
-@media(orientation:portrait){#rotate{display:none}#stage{width:100vw;height:100dvh;aspect-ratio:auto}#mission{top:12%;width:min(58%,320px)}#mapPanel{top:20%;width:clamp(90px,24vw,130px)}#actions{right:3%;bottom:4%;max-width:56%;flex-wrap:wrap;justify-content:flex-end;gap:5px}#actions button{padding:8px 9px;min-height:36px}#joystick{width:100px;height:100px;left:3%;bottom:5%}#hint{bottom:1%;max-width:90%;white-space:normal;text-align:center}}
+@media(orientation:portrait){#rotate{display:none}#stage{width:100vw;height:100dvh;aspect-ratio:auto}#mission{top:12%;width:min(58%,320px)}#mapPanel{top:20%;width:clamp(90px,24vw,130px)}#actions{right:3%;bottom:4%;max-width:68%;flex-wrap:wrap;justify-content:flex-end;gap:5px}#actions button{padding:8px 9px;min-height:36px}#joystick{width:100px;height:100px;left:3%;bottom:5%}#hint{bottom:1%;max-width:90%;white-space:normal;text-align:center}}
 @media(max-height:420px){#card{padding:10px 18px}#card p{margin:4px auto 7px}#characters{margin:6px 0}button{min-height:34px;padding:7px 10px}#mapPanel{top:19%}}
 </style>
 </head>
@@ -53,12 +53,12 @@ h1{margin:6px 0;color:var(--gold);font-size:clamp(25px,5vw,54px);letter-spacing:
  <div id="hud">
   <div id="top">
    <div class="panel"><div id="logo">ECHO VALLEY</div><div id="district">OPEN WORLD · EXPLORER EDITION</div></div>
-   <div class="panel" id="stats">CREDITS <b id="credits">0</b><br>DISCOVERIES <b id="found">0 / 8</b></div>
+   <div class="panel" id="stats">CREDITS <b id="credits">0</b><br>DISCOVERIES <b id="found">0 / 12</b></div>
   </div>
   <div class="panel" id="mission"><strong id="missionTitle">WELCOME TO ECHO VALLEY</strong><span id="missionText">Meet the town guide to begin your first task.</span></div>
   <div id="mapPanel"><div id="mapLabel">WORLD RADAR</div><canvas id="minimap" width="180" height="180"></canvas></div>
   <div id="joystick"><div id="stick"></div></div>
-  <div id="actions"><button id="interact">INTERACT</button><button id="drive">DRIVE</button><button id="camera">CAMERA</button><button id="cycle">DAY / NIGHT</button><button id="jump">JUMP</button></div>
+  <div id="actions"><button id="interact">INTERACT</button><button id="drive">DRIVE</button><button id="camera">CAMERA</button><button id="cycle">DAY / NIGHT</button><button id="weather">RAIN</button><button id="save">SAVE</button><button id="jump">JUMP</button></div>
   <div id="hint">Left stick / WASD to move · drag screen / mouse to look</div><div id="toast"></div>
  </div>
  <div id="menu">
@@ -102,6 +102,15 @@ function building(x,z,w,d,h,idx){const g=new THREE.Group();g.position.set(x,terr
 for(const z of [-95,-58,-20,18,56])road(78,z,205,13);
 for(const x of [-8,30,68,106,144,182])road(x,-20,13,165);
 for(let x=0;x<6;x++)for(let z=0;z<4;z++){const bx=10+x*30,bz=-82+z*40;if((x+z)%5===0)continue;building(bx,bz,13+rand()*5,14+rand()*5,14+rand()*42,Math.floor(rand()*6))}
+ // STARTER DISTRICT: a dense, unmistakable city street directly ahead of the spawn
+ road(-4,-24,145,15);road(-4,-62,145,15);
+ building(-48,-38,19,25,34,0);building(-17,-43,21,26,48,2);
+ building(18,-39,22,27,31,3);building(52,-44,20,25,43,1);
+ building(-45,-83,23,25,28,4);building(-10,-86,21,24,56,5);
+ building(27,-82,23,26,38,0);building(61,-86,20,25,33,2);
+ // Bright storefronts and a pedestrian square at the city entrance
+ const entrySquare=box(scene,-4,terrain(-4,-4)+.16,-4,34,.2,19,sideMat);
+ for(let k=0;k<5;k++){const lampX=-55+k*25;const pole=new THREE.Group();pole.position.set(lampX,terrain(lampX,-18),-18);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,7,8),mat(0x273640));stem.position.y=3.5;pole.add(stem);const glow=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),new THREE.MeshBasicMaterial({color:0xffe5a3}));glow.position.y=7;pole.add(glow);scene.add(pole)}
 for(let i=0;i<24;i++){const x=-10+rand()*180,z=-100+rand()*165;const pole=new THREE.Group();pole.position.set(x,terrain(x,z),z);const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,6,7),mat(0x343b40));p.position.y=3;pole.add(p);const arm=box(pole,.65,5.7,0,1.3,.09,.09,mat(0x343b40));const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),mat(0xffd68a,.4));bulb.position.set(1.25,5.5,0);pole.add(bulb);scene.add(pole)}
 // Quiet old town, lake and footpaths
 const houseMat=mat(0xc9b99a),roof=mat(0x754b3e),wood=mat(0x674c38),windowGlow=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0x9d5b18,emissiveIntensity:.65});
@@ -147,7 +156,7 @@ const traffic=[];for(let i=0;i<7;i++){const t=makeCar([0x477da4,0xd2b45d,0x5c987
 function npc(x,z,color=0x477d75){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.7,4,8),mat(color));body.position.y=1.25;g.add(body);const h=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),mat(0xb77f5e));h.position.y=2.12;g.add(h);g.position.set(x,terrain(x,z),z);scene.add(g);return g}
 const guide=npc(-12,5,0x438477),residents=[npc(42,30,0x9b6b50),npc(115,-5,0x536c9b),npc(-48,-18,0x8a6b9d),npc(76,55,0x9a8a54)];
 const beaconMat=new THREE.MeshStandardMaterial({color:0x9bffe7,emissive:0x29dcb2,emissiveIntensity:2});
-const discoveries=[];for(let i=0;i<8;i++){const a=i*2.399,r=42+(i%3)*23,x=Math.cos(a)*r,z=Math.sin(a)*r;const g=new THREE.Group();const c=new THREE.Mesh(new THREE.OctahedronGeometry(.7),beaconMat);c.position.y=1.45;g.add(c);const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.045,6,24),new THREE.MeshBasicMaterial({color:0x9bffe7}));ring.rotation.x=Math.PI/2;g.add(ring);g.position.set(x,terrain(x,z),z);scene.add(g);discoveries.push({g,active:true,phase:i})}
+const discoveries=[];for(let i=0;i<12;i++){const a=i*2.399,r=42+(i%4)*25,x=Math.cos(a)*r,z=Math.sin(a)*r;const g=new THREE.Group();const c=new THREE.Mesh(new THREE.OctahedronGeometry(.7),beaconMat);c.position.y=1.45;g.add(c);const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.045,6,24),new THREE.MeshBasicMaterial({color:0x9bffe7}));ring.rotation.x=Math.PI/2;g.add(ring);g.position.set(x,terrain(x,z),z);scene.add(g);discoveries.push({g,active:true,phase:i})}
 const map=document.querySelector('#minimap'),ctx=map.getContext('2d');function mapPoint(x,z){return{x:(x+220)/440*180,y:(z+220)/440*180}}
 function drawMap(){ctx.clearRect(0,0,180,180);ctx.save();ctx.beginPath();ctx.arc(90,90,89,0,Math.PI*2);ctx.clip();ctx.fillStyle='#15332e';ctx.fillRect(0,0,180,180);ctx.strokeStyle='#899b9b';ctx.lineWidth=4;for(const z of [-95,-58,-20,18,56]){let p=mapPoint(-24,z),q=mapPoint(180,z);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}for(const x of [-8,30,68,106,144,182]){let p=mapPoint(x,-105),q=mapPoint(x,65);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}ctx.fillStyle='#7affdf';for(const d of discoveries)if(d.active){const p=mapPoint(d.g.position.x,d.g.position.z);ctx.beginPath();ctx.arc(p.x,p.y,2.7,0,7);ctx.fill()}ctx.fillStyle='#ffb16b';let q=mapPoint(guide.position.x,guide.position.z);ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill();const f=driving?car:player,p=mapPoint(f.position.x,f.position.z);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill();ctx.restore()}
 let credits=0,found=0,quest=0,firstPerson=false,yaw=0,pitch=-.15,yVel=0,onGround=true,elapsed=0;
@@ -160,28 +169,42 @@ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')jum
 function jump(){if(onGround&&!driving){yVel=7.5;onGround=false}}
 document.querySelector('#jump').addEventListener('pointerdown',jump);
 let toastTimer;function toast(s){const e=document.querySelector('#toast');e.textContent=s;e.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.style.opacity=0,1900)}
-function updateMission(){const titles=['WELCOME TO ECHO VALLEY','THE FIRST DISCOVERY','CITY EXPLORER','VALLEY KEEPER'];const texts=['Meet the town guide to begin your first task.','Collect 3 glowing echoes anywhere in the valley.','Great work! Explore the city and discover 5 more echoes.','All discoveries complete. Keep exploring the open world!'];document.querySelector('#missionTitle').textContent=titles[Math.min(quest,3)];document.querySelector('#missionText').textContent=texts[Math.min(quest,3)]}
+function updateMission(){const titles=['WELCOME TO ECHO VALLEY','THE FIRST DISCOVERY','CITY EXPLORER','VALLEY CHAMPION'];const texts=['Meet the town guide to begin your first task.','Collect 4 glowing echoes anywhere in the valley.','Great work! Find 8 echoes and explore all three districts.','All 12 discoveries complete. You are the Echo Valley champion!'];document.querySelector('#missionTitle').textContent=titles[Math.min(quest,3)];document.querySelector('#missionText').textContent=texts[Math.min(quest,3)]}
+function saveGame(showMessage=true){try{const data={x:player.position.x,z:player.position.z,credits,found,quest,active:discoveries.map(d=>d.active),chosen};localStorage.setItem('echo-valley-save-v2',JSON.stringify(data));if(showMessage)toast('Progress saved on this device')}catch(e){if(showMessage)toast('Save is unavailable in this browser')}}
+function loadGame(){try{const raw=localStorage.getItem('echo-valley-save-v2');if(!raw)return;const d=JSON.parse(raw);if(Number.isFinite(d.x)&&Number.isFinite(d.z))player.position.set(d.x,terrain(d.x,d.z),d.z);credits=Math.max(0,Number(d.credits)||0);quest=Math.max(0,Math.min(3,Number(d.quest)||0));let restored=0;discoveries.forEach((item,i)=>{item.active=Array.isArray(d.active)?d.active[i]!==false:true;if(!item.active){scene.remove(item.g);restored++}});found=Math.max(Number(d.found)||0,restored);document.querySelector('#credits').textContent=credits;document.querySelector('#found').textContent=found+' / 12';updateMission()}catch(e){console.warn('Save data could not be loaded',e)}}
+document.querySelector('#save').addEventListener('click',()=>saveGame(true));
+
 document.querySelector('#interact').addEventListener('click',()=>{if(!driving&&player.position.distanceTo(guide.position)<5.5){if(quest===0){quest=1;toast('Guide: Find 3 glowing echoes!');updateMission()}else toast(quest>=3?'The valley is yours to explore.':'Keep exploring — you are doing great!')}});
 document.querySelector('#drive').addEventListener('click',()=>{if(driving){driving=false;player.visible=true;player.position.set(car.position.x+3,terrain(car.position.x+3,car.position.z),car.position.z);toast('You left the car')}else if(player.position.distanceTo(car.position)<6){driving=true;player.visible=false;toast('Driving: use the left stick or WASD')}else toast('Walk closer to the blue-red car to drive')});
 document.querySelector('#camera').addEventListener('click',()=>{firstPerson=!firstPerson;toast(firstPerson?'First-person view':'Third-person view')});
 document.querySelectorAll('.char').forEach(b=>b.addEventListener('click',()=>{chosen=Number(b.dataset.char);document.querySelectorAll('.char').forEach(q=>q.classList.toggle('selected',q===b));makePlayer(chosen)}));
 document.querySelector('#start').addEventListener('click',()=>{document.querySelector('#menu').style.display='none';toast('Welcome, explorer! Find the town guide.')});
 let nightMode=false;document.querySelector('#cycle').addEventListener('click',()=>{nightMode=!nightMode;scene.background.set(nightMode?0x101c36:0x9bbfce);scene.fog.color.set(nightMode?0x101c36:0x9bbfce);sun.intensity=nightMode?.42:2.3;sun.color.set(nightMode?0x8aa8ff:0xffe0b4);toast(nightMode?'Night has fallen over Echo Valley':'Morning light returns')});
+
+ // Dynamic weather: toggle a lightweight rain particle field on mobile
+ const rainGeo=new THREE.BufferGeometry(),rainCount=360,rainData=new Float32Array(rainCount*3);
+ for(let i=0;i<rainCount;i++){rainData[i*3]=(rand()-.5)*62;rainData[i*3+1]=rand()*34+2;rainData[i*3+2]=(rand()-.5)*62}
+ rainGeo.setAttribute('position',new THREE.BufferAttribute(rainData,3));
+ const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb9e2f3,size:.17,transparent:true,opacity:.72}));
+ rain.visible=false;scene.add(rain);let rainy=false;
+ document.querySelector('#weather').addEventListener('click',()=>{rainy=!rainy;rain.visible=rainy;toast(rainy?'Rain started over Echo Valley':'Rain stopped')});
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const fwd=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+joy.y,side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,moving=Math.hypot(fwd,side)>.08;
 if(driving){carSpeed=THREE.MathUtils.damp(carSpeed,fwd<-.08?17:fwd>.08?-8:0,2.4,dt);car.rotation.y-=side*dt*1.25*Math.min(1,Math.abs(carSpeed)/5);car.position.x+=Math.sin(car.rotation.y)*carSpeed*dt;car.position.z+=Math.cos(car.rotation.y)*carSpeed*dt;car.position.x=THREE.MathUtils.clamp(car.position.x,-190,190);car.position.z=THREE.MathUtils.clamp(car.position.z,-190,190);car.position.y=terrain(car.position.x,car.position.z)}
 else{if(moving){const speed=keys.shift?10:6.5,dx=(Math.sin(yaw)*(-fwd)+Math.cos(yaw)*side)*speed*dt,dz=(Math.cos(yaw)*fwd-Math.sin(yaw)*side)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-205,205);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-205,205);player.rotation.y=Math.atan2(dx,dz);walkPhase+=dt*10;limbs.forEach(l=>l.o.rotation.x=Math.sin(walkPhase)*.48*(l.type==='arm'?-1:1)*l.side)}yVel-=18*dt;player.position.y+=yVel*dt;const floor=terrain(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;yVel=0;onGround=true}}
 clouds.forEach((cl,i)=>{cl.position.x+=dt*(1.2+i*.08);if(cl.position.x>230)cl.position.x=-230});
+if(rainy){const rp=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=rp.getY(i)-dt*23;if(y<0){y=30+rand()*8;rp.setX(i,(rand()-.5)*62);rp.setZ(i,(rand()-.5)*62)}rp.setY(i,y)}rp.needsUpdate=true;rain.position.set(focus.position.x,0,focus.position.z)}
+
 traffic.forEach(t=>{t.o.position.x+=t.s*t.dir*dt;if(t.o.position.x>190)t.o.position.x=-190;if(t.o.position.x< -190)t.o.position.x=190;t.o.position.y=terrain(t.o.position.x,t.o.position.z)});
 residents.forEach((n,i)=>{n.position.x+=Math.sin(elapsed*.3+i)*.003;n.rotation.y=Math.sin(elapsed*.2+i)*.15});
 const focus=driving?car:player;const near= !driving&&player.position.distanceTo(guide.position)<6;document.querySelector('#interact').style.display=near?'block':'none';
-discoveries.forEach(d=>{if(!d.active)return;d.g.rotation.y+=dt*.9;d.g.position.y=terrain(d.g.position.x,d.g.position.z)+.2+Math.sin(elapsed*2+d.phase)*.2;if(!driving&&player.position.distanceTo(d.g.position)<2.6){d.active=false;scene.remove(d.g);found++;credits+=25;document.querySelector('#found').textContent=found+' / 8';document.querySelector('#credits').textContent=credits;toast('Discovery found · +25 credits');if(quest===1&&found>=3)quest=2;if(found===8)quest=3;updateMission()}});
+discoveries.forEach(d=>{if(!d.active)return;d.g.rotation.y+=dt*.9;d.g.position.y=terrain(d.g.position.x,d.g.position.z)+.2+Math.sin(elapsed*2+d.phase)*.2;if(!driving&&player.position.distanceTo(d.g.position)<2.6){d.active=false;scene.remove(d.g);found++;credits+=25;document.querySelector('#found').textContent=found+' / 8';document.querySelector('#credits').textContent=credits;toast('Discovery found · +25 credits');if(quest===1&&found>=4)quest=2;if(found===12)quest=3;updateMission();saveGame()}});
 const target=new THREE.Vector3(focus.position.x,focus.position.y+(firstPerson?2.05:2.65),focus.position.z);if(firstPerson){camera.position.copy(target);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0)}else{const dist=driving?10:8;const desired=new THREE.Vector3(target.x+Math.sin(yaw)*dist,target.y+(driving?4:2)-pitch*4,target.z+Math.cos(yaw)*dist);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+.2,target.z)}
 drawMap();renderer.render(scene,camera)}
 animate();
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))}
 new ResizeObserver(resize).observe(stage);addEventListener('orientationchange',resize);
-updateMission();
+loadGame();updateMission();
 </script>
 </body>
 </html>
