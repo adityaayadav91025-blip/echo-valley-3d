@@ -58,7 +58,7 @@ h1{margin:6px 0;color:var(--gold);font-size:clamp(25px,5vw,54px);letter-spacing:
   <div class="panel" id="mission"><strong id="missionTitle">WELCOME TO ECHO VALLEY</strong><span id="missionText">Meet the town guide, then find 4 glowing echoes.</span></div>
   <div id="mapPanel"><div id="mapLabel">WORLD RADAR</div><canvas id="minimap" width="180" height="180"></canvas></div>
   <div id="joystick"><div id="stick"></div></div>
-  <div id="actions"><button id="interact">INTERACT</button><button id="drive">DRIVE</button><button id="camera">CAMERA</button><button id="cycle">DAY / NIGHT</button><button id="weather">RAIN</button><button id="save">SAVE</button><button id="jump">JUMP</button></div>
+  <div id="actions"><button id="interact">INTERACT</button><button id="drive">DRIVE</button><button id="camera">CAMERA</button><button id="cycle">DAY / NIGHT</button><button id="weather">RAIN</button><button id="save">SAVE</button><button id="tour">VALLEY TOUR</button><button id="jump">JUMP</button></div>
   <div id="hint">Left stick / WASD to move · drag screen / mouse to look</div><div id="toast"></div>
  </div>
  <div id="menu">
@@ -225,6 +225,33 @@ let nightMode=false;document.querySelector('#cycle').addEventListener('click',()
  const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb9e2f3,size:.17,transparent:true,opacity:.72}));
  rain.visible=false;scene.add(rain);let rainy=false;
  document.querySelector('#weather').addEventListener('click',()=>{rainy=!rainy;rain.visible=rainy;toast(rainy?'Rain started over Echo Valley':'Rain stopped')});
+// Guided scenic tour: a safe timed exploration challenge across the valley.
+const tourStops=[[-12,5],[83,82],[-78,65],[-155,-105],[52,-44]];
+let tourActive=false,tourIndex=0,tourTime=120,tourLastTick=0;
+const tourMarkers=tourStops.map(([x,z],i)=>{
+ const g=new THREE.Group();
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(3.2,.18,8,28),new THREE.MeshStandardMaterial({color:0xffd27a,emissive:0xb66b18,emissiveIntensity:1.25}));
+ ring.rotation.x=Math.PI/2;ring.position.y=1.15;g.add(ring);
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,4.2,8),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.24}));
+ beam.position.y=2.4;g.add(beam);g.position.set(x,terrain(x,z),z);g.visible=false;scene.add(g);return g;
+});
+const tourButton=document.querySelector('#tour');
+tourButton.addEventListener('click',()=>{
+ tourActive=true;tourIndex=0;tourTime=120;tourLastTick=elapsed;
+ tourMarkers.forEach((m,i)=>m.visible=i===0);
+ tourButton.textContent='TOUR: 120s';toast('Valley Tour started! Reach the golden ring.');
+});
+function updateTour(dt,focus){
+ if(!tourActive)return;
+ tourTime-=dt;tourButton.textContent='TOUR: '+Math.max(0,Math.ceil(tourTime))+'s';
+ if(tourTime<=0){tourActive=false;tourMarkers.forEach(m=>m.visible=false);tourButton.textContent='VALLEY TOUR';toast('Tour time ended. Try the route again!');return}
+ const target=tourStops[tourIndex],dx=focus.position.x-target[0],dz=focus.position.z-target[1];
+ if(Math.hypot(dx,dz)<5.5){
+  tourMarkers[tourIndex].visible=false;tourIndex++;
+  if(tourIndex>=tourStops.length){tourActive=false;tourMarkers.forEach(m=>m.visible=false);credits+=300;document.querySelector('#credits').textContent=credits;tourButton.textContent='VALLEY TOUR';toast('Valley Tour complete · +300 credits!');saveGame(false)}
+  else{tourMarkers[tourIndex].visible=true;toast('Checkpoint '+(tourIndex+1)+' / '+tourStops.length+' reached!')}
+ }
+}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const fwd=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+joy.y,side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,moving=Math.hypot(fwd,side)>.08;
 if(driving){carSpeed=THREE.MathUtils.damp(carSpeed,fwd<-.08?17:fwd>.08?-8:0,2.4,dt);car.rotation.y-=side*dt*1.25*Math.min(1,Math.abs(carSpeed)/5);car.position.x+=Math.sin(car.rotation.y)*carSpeed*dt;car.position.z+=Math.cos(car.rotation.y)*carSpeed*dt;car.position.x=THREE.MathUtils.clamp(car.position.x,-190,190);car.position.z=THREE.MathUtils.clamp(car.position.z,-190,190);car.position.y=terrain(car.position.x,car.position.z)}
@@ -234,7 +261,7 @@ if(rainy){const rp=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let 
 
 traffic.forEach(t=>{t.o.position.x+=t.s*t.dir*dt;if(t.o.position.x>190)t.o.position.x=-190;if(t.o.position.x< -190)t.o.position.x=190;t.o.position.y=terrain(t.o.position.x,t.o.position.z)});
 residents.forEach((n,i)=>{n.position.x+=Math.sin(elapsed*.3+i)*.003;n.rotation.y=Math.sin(elapsed*.2+i)*.15});
-const focus=driving?car:player;const near= !driving&&player.position.distanceTo(guide.position)<6;document.querySelector('#interact').style.display=near?'block':'none';
+const focus=driving?car:player;updateTour(dt,focus);const near= !driving&&player.position.distanceTo(guide.position)<6;document.querySelector('#interact').style.display=near?'block':'none';
 discoveries.forEach(d=>{if(!d.active)return;d.g.rotation.y+=dt*.9;d.g.position.y=terrain(d.g.position.x,d.g.position.z)+.2+Math.sin(elapsed*2+d.phase)*.2;if(!driving&&player.position.distanceTo(d.g.position)<2.6){d.active=false;scene.remove(d.g);found++;credits+=25;document.querySelector('#found').textContent=found+' / 12';document.querySelector('#credits').textContent=credits;toast('Discovery found · +25 credits');if(quest===1&&found>=4)quest=2;if(found===12)quest=3;updateMission();saveGame(false)}});
 const target=new THREE.Vector3(focus.position.x,focus.position.y+(firstPerson?2.05:2.65),focus.position.z);if(firstPerson){camera.position.copy(target);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0)}else{const dist=driving?10:8;const desired=new THREE.Vector3(target.x+Math.sin(yaw)*dist,target.y+(driving?4:2)-pitch*4,target.z+Math.cos(yaw)*dist);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+.2,target.z)}
 drawMap();renderer.render(scene,camera)}
