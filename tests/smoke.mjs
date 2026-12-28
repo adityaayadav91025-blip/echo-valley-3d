@@ -36,6 +36,7 @@ try {
 
   await page.locator('#settings').click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#settingsPanel')).display !== 'none');
+  await page.locator('.settingsTab[data-tab="graphics"]').click();
   await page.locator('#qualitySelect').selectOption('low');
   await page.locator('#settingsClose').click();
 
@@ -48,6 +49,7 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   await page.locator('#start').click();
   await page.locator('#settings').click();
+  await page.locator('.settingsTab[data-tab="graphics"]').click();
   if ((await page.locator('#qualitySelect').inputValue()) !== 'low') {
     throw new Error('Graphics quality did not persist after reload.');
   }
