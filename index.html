@@ -124,7 +124,7 @@ h1{margin:6px 0;color:var(--gold);font-size:clamp(25px,5vw,54px);letter-spacing:
    </nav>
    <div id="settingsContent">
     <div class="settingsPage active" data-page="game"><h3>GAMEPLAY</h3><div class="settingRow"><span>Auto-run toggle</span><small>Use RUN button on foot</small></div><div class="settingRow"><span>Driving assist</span><span>Touch-friendly</span></div><div class="settingRow"><span>Save progress</span><button id="settingsSave">SAVE NOW</button></div></div>
-    <div class="settingsPage" data-page="controls"><h3>CONTROL SETTINGS</h3><div class="settingRow"><span>Look sensitivity</span><input id="sensitivity" type="range" min="2" max="10" value="4"></div><div class="settingRow"><span>On foot</span><span>Joystick · JUMP · RUN</span></div><div class="settingRow"><span>In vehicle</span><span>Steer · GO · BRAKE · REVERSE · PARK</span></div><div class="settingRow"><span>Computer keys</span><span>WASD / Arrows · Space</span></div></div>
+    <div class="settingsPage" data-page="controls"><h3>CONTROL SETTINGS</h3><div class="settingRow"><span>Look sensitivity</span><input id="sensitivity" type="range" min="2" max="10" value="4"></div><div class="settingRow"><span>On foot</span><span>Joystick · JUMP · RUN</span></div><div class="settingRow"><span>In vehicle</span><span>Steer · GO · BRAKE · REVERSE · PARK</span></div><div class="settingRow"><span>Steering display</span><select id="steeringMode"><option value="both" selected>Both · Touch + 3D</option><option value="touch">Touch wheel only</option><option value="3d">3D wheel only</option></select></div><div class="settingRow"><span>Computer keys</span><span>WASD / Arrows · Space</span></div></div>
     <div class="settingsPage" data-page="camera"><h3>CAMERA</h3><div class="settingRow"><span>Camera view</span><button id="cameraMode">THIRD PERSON</button></div><div class="settingRow"><span>Reduce camera movement</span><input id="reduceMotion" type="checkbox"></div><div class="settingRow"><span>Look control</span><span>Drag screen / mouse</span></div></div>
     <div class="settingsPage" data-page="graphics"><h3>GRAPHICS QUALITY</h3><div class="settingRow"><span>Graphics preset</span><select id="qualitySelect"><option value="low">Low · smoother</option><option value="balanced" selected>Medium · balanced</option><option value="high">High</option><option value="ultra">Ultra · device permitting</option></select></div><div class="settingRow"><span>Performance note</span><span>Lower setting may improve FPS</span></div></div>
     <div class="settingsPage" data-page="display"><h3>DISPLAY & HUD</h3><div class="settingRow"><span>World radar / minimap</span><input id="showMap" type="checkbox" checked></div><div class="settingRow"><span>Mission information</span><input id="showMission" type="checkbox" checked></div><div class="settingRow"><span>Screen layout</span><span>Responsive · Phone / Tablet / PC</span></div></div>
@@ -303,6 +303,15 @@ function makeAuto(){
  const roof=box(g,0,1.62,-.05,1.72,.14,2.35,green);return g;
 }
 const car=makeCar();car.position.set(22,terrain(22,5),5);scene.add(car);let driving=false,carSpeed=0;
+// Driver cockpit: a small 3D dashboard and steering wheel attached to the player's car.
+const cockpit=new THREE.Group();car.add(cockpit);
+const dashMat=mat(0x18242b,.82),wheelMat=mat(0x11191e,.5),metalMat=mat(0x9aaab2,.35);
+const dash=new THREE.Mesh(new THREE.BoxGeometry(1.72,.22,.48),dashMat);dash.position.set(0,1.12,.78);cockpit.add(dash);
+const wheel3D=new THREE.Group();wheel3D.position.set(-.55,1.32,1.02);cockpit.add(wheel3D);
+const wheelRim=new THREE.Mesh(new THREE.TorusGeometry(.34,.055,10,32),wheelMat);wheel3D.add(wheelRim);
+const wheelHub=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.08,16),metalMat);wheelHub.rotation.x=Math.PI/2;wheel3D.add(wheelHub);
+for(let a=0;a<3;a++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,.29,.07),metalMat);spoke.position.y=.15;spoke.rotation.z=a*Math.PI*2/3;wheel3D.add(spoke)}
+wheel3D.visible=false;
 const traffic=[];for(let i=0;i<7;i++){const t=makeCar([0x477da4,0xd2b45d,0x5c987b,0xb8bec2][i%4]);t.scale.setScalar(.82);t.position.set(-18+i*29,terrain(-18+i*29,-58),-58);t.rotation.y=Math.PI/2;scene.add(t);traffic.push({o:t,s:5+rand()*4,dir:i%2?1:-1,r:2.45})}
 // Original Indian-inspired auto-rickshaws add variety to the city traffic.
 for(let i=0;i<3;i++){const a=makeAuto();a.position.set(-62+i*48,terrain(-62+i*48,-20),-20);a.rotation.y=Math.PI/2;scene.add(a);traffic.push({o:a,s:3.2+rand()*1.8,dir:i%2?1:-1,r:1.85})}
@@ -347,6 +356,14 @@ const joystick=document.querySelector('#joystick'),stick=document.querySelector(
 let joyPointerId=null;
 const steeringWheel=document.querySelector('#steeringWheel');let steeringPointerId=null,steeringCenterX=0,steeringStartX=0;
 function updateSteering(e){const rect=steeringWheel.getBoundingClientRect();const center=rect.left+rect.width/2;const range=rect.width*.36;joy.x=THREE.MathUtils.clamp((e.clientX-center)/range,-1,1);steeringWheel.style.setProperty('--steer-angle',(joy.x*145)+'deg');steeringWheel.querySelector('#steeringSpokes').style.transform='rotate('+(joy.x*145)+'deg)';steeringWheel.style.backgroundPosition='center'}
+let steeringMode='both';
+function applySteeringMode(){
+ const touchVisible=steeringMode!=='3d';
+ const wheel=document.querySelector('#steeringWheel');
+ wheel.style.display=driving&&touchVisible?'grid':'none';
+ wheel3D.visible=driving&&firstPerson&&steeringMode!=='touch';
+}
+document.querySelector('#steeringMode').addEventListener('change',e=>{steeringMode=e.target.value;applySteeringMode();toast('Steering display: '+e.target.options[e.target.selectedIndex].text)});
 steeringWheel.addEventListener('pointerdown',e=>{e.preventDefault();steeringPointerId=e.pointerId;steeringWheel.setPointerCapture(e.pointerId);updateSteering(e)});
 steeringWheel.addEventListener('pointermove',e=>{if(e.pointerId===steeringPointerId)updateSteering(e)});
 function releaseSteering(e){if(e&&e.pointerId!==steeringPointerId)return;steeringPointerId=null;joy.x=0;steeringWheel.querySelector('#steeringSpokes').style.transform='rotate(0deg)'}
@@ -370,13 +387,13 @@ function loadGame(){try{const raw=localStorage.getItem('echo-valley-save-v2');if
 document.querySelector('#save').addEventListener('click',()=>saveGame(true));
 
 document.querySelector('#interact').addEventListener('click',()=>{if(!driving&&player.position.distanceTo(guide.position)<5.5){if(quest===0){quest=1;toast('Guide: Find 4 glowing echoes!');updateMission()}else toast(quest>=3?'The valley is yours to explore.':'Keep exploring — you are doing great!')}});
-function exitCar(){if(!driving)return;driving=false;carSpeed=0;player.visible=true;player.position.set(car.position.x+3,terrain(car.position.x+3,car.position.z),car.position.z);document.querySelector('#driveControls').style.display='none';document.querySelector('#speedometer').style.display='none';document.querySelector('#steeringWheel').style.display='none';document.querySelector('#joystick').style.display='block';document.querySelector('#footControls').style.display='flex';document.querySelector('#actions').style.display='flex';Object.keys(driveInput).forEach(k=>driveInput[k]=false);toast('You left the car')}document.querySelector('#exitCar').addEventListener('click',exitCar);document.querySelector('#drive').addEventListener('click',()=>{if(driving){exitCar()}else if(player.position.distanceTo(car.position)<6){driving=true;player.visible=false;document.querySelector('#driveControls').style.display='grid';document.querySelector('#speedometer').style.display='block';document.querySelector('#steeringWheel').style.display='grid';document.querySelector('#joystick').style.display='none';document.querySelector('#footControls').style.display='none';document.querySelector('#actions').style.display='none';toast('GO to accelerate · BRAKE to stop · REVERSE to back up')}else toast('Walk closer to your car first')});
-document.querySelector('#camera').addEventListener('click',()=>{firstPerson=!firstPerson;toast(firstPerson?'First-person view':'Third-person view')});
+function exitCar(){if(!driving)return;driving=false;carSpeed=0;player.visible=true;player.position.set(car.position.x+3,terrain(car.position.x+3,car.position.z),car.position.z);document.querySelector('#driveControls').style.display='none';document.querySelector('#speedometer').style.display='none';applySteeringMode();wheel3D.visible=false;document.querySelector('#joystick').style.display='block';document.querySelector('#footControls').style.display='flex';document.querySelector('#actions').style.display='flex';Object.keys(driveInput).forEach(k=>driveInput[k]=false);toast('You left the car')}document.querySelector('#exitCar').addEventListener('click',exitCar);document.querySelector('#drive').addEventListener('click',()=>{if(driving){exitCar()}else if(player.position.distanceTo(car.position)<6){driving=true;player.visible=false;document.querySelector('#driveControls').style.display='grid';document.querySelector('#speedometer').style.display='block';applySteeringMode();document.querySelector('#joystick').style.display='none';document.querySelector('#footControls').style.display='none';document.querySelector('#actions').style.display='none';toast('GO to accelerate · BRAKE to stop · REVERSE to back up')}else toast('Walk closer to your car first')});
+document.querySelector('#camera').addEventListener('click',()=>{firstPerson=!firstPerson;applySteeringMode();toast(firstPerson?'First-person view':'Third-person view')});
 document.querySelectorAll('.char').forEach(b=>b.addEventListener('click',()=>{chosen=Number(b.dataset.char);document.querySelectorAll('.char').forEach(q=>q.classList.toggle('selected',q===b));makePlayer(chosen)}));
 const wardrobePanel=document.querySelector('#wardrobePanel'),settingsPanel=document.querySelector('#settingsPanel');
 document.querySelectorAll('.settingsTab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.settingsTab').forEach(t=>t.classList.toggle('active',t===tab));document.querySelectorAll('.settingsPage').forEach(p=>p.classList.toggle('active',p.dataset.page===tab.dataset.tab))}));
 document.querySelector('#settingsSave').addEventListener('click',()=>{saveGame(false);toast('Game progress saved')});
-document.querySelector('#cameraMode').addEventListener('click',()=>{firstPerson=!firstPerson;document.querySelector('#cameraMode').textContent=firstPerson?'FIRST PERSON':'THIRD PERSON';toast(firstPerson?'First-person camera':'Third-person camera')});
+document.querySelector('#cameraMode').addEventListener('click',()=>{firstPerson=!firstPerson;document.querySelector('#cameraMode').textContent=firstPerson?'FIRST PERSON':'THIRD PERSON';applySteeringMode();toast(firstPerson?'First-person camera':'Third-person camera')});
 document.querySelector('#showMap').addEventListener('change',e=>{document.querySelector('#mapPanel').style.display=e.target.checked?'block':'none';try{localStorage.setItem('echo-valley-show-map',String(e.target.checked))}catch(err){}});
 document.querySelector('#showMission').addEventListener('change',e=>{document.querySelector('#mission').style.display=e.target.checked?'block':'none';try{localStorage.setItem('echo-valley-show-mission',String(e.target.checked))}catch(err){}});
 document.querySelector('#settingsReset').addEventListener('click',()=>{document.querySelector('#qualitySelect').value='balanced';renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.setSize(stage.clientWidth,stage.clientHeight);document.querySelector('#sensitivity').value='4';lookSensitivity=.004;document.querySelector('#reduceMotion').checked=false;reduceMotion=false;document.querySelector('#showMap').checked=true;document.querySelector('#showMission').checked=true;document.querySelector('#mapPanel').style.display='block';document.querySelector('#mission').style.display='block';firstPerson=false;document.querySelector('#cameraMode').textContent='THIRD PERSON';try{['echo-valley-quality','echo-valley-sensitivity','echo-valley-reduce-motion','echo-valley-show-map','echo-valley-show-mission'].forEach(k=>localStorage.removeItem(k))}catch(err){}toast('Default settings restored')});
@@ -445,7 +462,7 @@ if(driving){
  const targetSpeed=braking?0:throttle>0?83.33:throttle<0?-12:0;
  carSpeed=THREE.MathUtils.damp(carSpeed,targetSpeed,braking?11:2.4,dt);
  const oldX=car.position.x,oldZ=car.position.z;
- const steer=THREE.MathUtils.clamp(joy.x+((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0),-1,1);const nextYaw=car.rotation.y-steer*dt*1.35*Math.min(1,Math.abs(carSpeed)/3)*(carSpeed<0?-1:1);
+ const steer=THREE.MathUtils.clamp(joy.x+((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0),-1,1);wheel3D.rotation.z=-steer*.72;const nextYaw=car.rotation.y-steer*dt*1.35*Math.min(1,Math.abs(carSpeed)/3)*(carSpeed<0?-1:1);
  const nextX=THREE.MathUtils.clamp(oldX+Math.sin(nextYaw)*carSpeed*dt,-190,190);
  const nextZ=THREE.MathUtils.clamp(oldZ+Math.cos(nextYaw)*carSpeed*dt,-190,190);
  if(!hitsBuilding(nextX,nextZ,1.65)&&!hitsTraffic(nextX,nextZ)){car.rotation.y=nextYaw;car.position.x=nextX;car.position.z=nextZ}
