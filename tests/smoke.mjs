@@ -48,6 +48,11 @@ try {
   if (await page.locator('.mapChoice').count() !== 6) throw new Error('Six world destinations are not visible.');
   await page.locator('.mapChoice[data-map="himalaya"]').click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#mapSelectPanel')).display === 'none');
+  if (!(await page.locator('#district').textContent()).includes('HIMALAYA')) throw new Error('Himalaya destination did not activate.');
+  await page.locator('#mapOpen').click();
+  await page.locator('.mapChoice[data-map="mumbai"]').click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#mapSelectPanel')).display === 'none');
+  if (!(await page.locator('#district').textContent()).includes('MUMBAI')) throw new Error('Mumbai destination did not activate.');
 
   // Walk from the spawn point to the parked starter car before checking vehicle-only controls.
   await page.keyboard.down('d');
