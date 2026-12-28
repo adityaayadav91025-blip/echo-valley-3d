@@ -43,7 +43,7 @@ try {
 
   // Walk from the spawn point to the parked starter car before checking vehicle-only controls.
   await page.keyboard.down('d');
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(4000);
   await page.keyboard.up('d');
   await page.locator('#drive').click();
   await page.waitForSelector('#steerControls', { state: 'visible', timeout: 5000 });
