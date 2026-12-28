@@ -377,11 +377,11 @@ const island=new THREE.Mesh(new THREE.CircleGeometry(19,40),mat(0xd6bd83,.95));i
 for(let i=0;i<13;i++){const a=i/13*Math.PI*2,x=-151+Math.cos(a)*13,z=-151+Math.sin(a)*13;palm(x,z,.75+rand()*.3)}
 const islandBridge=box(scene,-111,.8,-151,42,1.1,5,mat(0x88785d));for(let i=0;i<9;i++)box(scene,-130+i*4,1.5,-154,.35,1.4,.35,wood);
 biomeSign(-155,-199,'ISLAND PARADISE','TROPICAL LAGOON');
-// 6 — Old Town: existing heritage quarter is expanded with a clock tower and bazaar lane.
-const tower=new THREE.Group();tower.position.set(-91,terrain(-91,24),24);
-box(tower,0,9,0,10,18,10,houseMat);const towerRoof=new THREE.Mesh(new THREE.ConeGeometry(7,7,4),roof);towerRoof.position.y=21;tower.add(towerRoof);
-for(const side of [-1,1]){box(tower,side*5.1,10,0,.35,13,.35,wood);box(tower,0,10,side*5.1, .35,13,.35,wood)}
-scene.add(tower);
+// 6 — Old Town: existing heritage quarter is expanded with a clock oldTownTower and bazaar lane.
+const oldTownTower=new THREE.Group();oldTownTower.position.set(-91,terrain(-91,24),24);
+box(oldTownTower,0,9,0,10,18,10,houseMat);const towerRoof=new THREE.Mesh(new THREE.ConeGeometry(7,7,4),roof);towerRoof.position.y=21;oldTownTower.add(towerRoof);
+for(const side of [-1,1]){box(oldTownTower,side*5.1,10,0,.35,13,.35,wood);box(oldTownTower,0,10,side*5.1, .35,13,.35,wood)}
+scene.add(oldTownTower);
 for(let i=0;i<7;i++){const x=-126+i*10,z=38;box(scene,x,1.8,z,7,3.6,6,houseMat);box(scene,x,3.9,z,7.8,.7,6.8,roof)}
 biomeSign(-92,57,'OLD TOWN','HERITAGE BAZAAR');
 
