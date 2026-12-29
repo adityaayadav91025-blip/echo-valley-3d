@@ -303,6 +303,28 @@ for(let x=0;x<6;x++)for(let z=0;z<4;z++){const bx=10+x*30,bz=-82+z*40;if((x+z)%5
  building(18,-39,22,27,31,3);building(52,-44,20,25,43,1);
  building(-45,-83,23,25,28,4);building(-10,-86,21,24,56,5);
  building(27,-82,23,26,38,0);building(61,-86,20,25,33,2);
+ // ECHO SPIRE landmark: a tall, illuminated downtown tower visible from the starter boulevard.
+ {
+  const tx=-91,tz=-91,base=terrain(tx,tz),spire=new THREE.Group();spire.position.set(tx,base,tz);
+  const stone=mat(0x263b48,.62,.35),glassBlue=mat(0x397b91,.22,.48),gold=mat(0xe6b85f,.28,.62);
+  box(spire,0,.28,0,31,.5,29,stone);
+  const podium=box(spire,0,2.1,0,25,3.2,23,mat(0x182b38,.55,.3));
+  for(let side=-1;side<=1;side+=2)for(let k=-2;k<=2;k++){
+   const pane=box(spire,k*4.2,2.25,side*11.62,3.45,2.15,.08,glassBlue);
+   const trim=box(spire,k*4.2,3.45,side*11.7,3.55,.09,.16,gold);
+  }
+  // Tapered glass shaft built from stacked sections for a recognizable skyline silhouette.
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(5.2,10.2,62,8,1,false),glassBlue);shaft.position.y=34;spire.add(shaft);
+  for(let y=7;y<=61;y+=6){const radius=10.2-(y/62)*5;const band=new THREE.Mesh(new THREE.TorusGeometry(radius,.16,6,32),gold);band.position.y=y;band.rotation.x=Math.PI/2;spire.add(band)}
+  for(let a=0;a<8;a++){const rib=new THREE.Mesh(new THREE.BoxGeometry(.22,59,.22),gold);const angle=a*Math.PI/4;rib.position.set(Math.sin(angle)*7.2,33,Math.cos(angle)*7.2);spire.add(rib)}
+  const crown=new THREE.Mesh(new THREE.CylinderGeometry(2.2,5.3,5,8),stone);crown.position.y=67;spire.add(crown);
+  const beacon=new THREE.Mesh(new THREE.SphereGeometry(.72,12,10),new THREE.MeshBasicMaterial({color:0xffd27a}));beacon.position.y=70;spire.add(beacon);
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.07,.16,12,8),gold);mast.position.y=76;spire.add(mast);
+  const plaza=box(spire,0,.58,0,37,.16,35,mat(0x647477,.8));
+  for(let a=0;a<4;a++){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.32,8,8),new THREE.MeshBasicMaterial({color:0xffd27a}));lamp.position.set((a<2?-1:1)*15,.9,(a%2?-1:1)*13);spire.add(lamp)}
+  scene.add(spire);buildingColliders.push({minX:tx-16,maxX:tx+16,minZ:tz-15,maxZ:tz+15});
+ }
+
  // Bright storefronts and a pedestrian square at the city entrance
  const entrySquare=box(scene,-4,terrain(-4,-4)+.16,-4,34,.2,19,sideMat);
  // Street lamps sit on sidewalk edges, away from the asphalt.
