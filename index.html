@@ -221,7 +221,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0xf0a875);scene.f
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffd9bd,0x34434b,1.05));
+const hemi=new THREE.HemisphereLight(0xffd9bd,0x34434b,1.05);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffbd82,3.0);sun.position.set(-42,38,-28);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-95;sun.shadow.camera.right=95;sun.shadow.camera.top=80;sun.shadow.camera.bottom=-80;sun.shadow.bias=-0.00025;scene.add(sun);
 const mat=(c,r=1,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 // Procedural asphalt: deterministic fine aggregate and subtle repaired patches.
@@ -859,6 +859,16 @@ document.querySelectorAll('.mapChoice').forEach(btn=>btn.addEventListener('click
 
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
+ // Slow cinematic time-of-day cycle: sunrise, bright noon, sunset and blue hour.
+ const dayPhase=(elapsed/360)%1,solar=Math.sin(dayPhase*Math.PI*2-Math.PI/2),dayLight=THREE.MathUtils.clamp((solar+.16)/1.16,0,1);
+ const dusk=1-Math.min(1,Math.abs(solar)*2.3);
+ sun.position.set(-42+Math.cos(dayPhase*Math.PI*2)*34,12+dayLight*48,-28+Math.sin(dayPhase*Math.PI*2)*24);
+ sun.intensity=.28+dayLight*2.75;hemi.intensity=.42+dayLight*.7;
+ sun.color.setHSL(.09+dayLight*.035,.42,.58+dayLight*.08);
+ const skyDay=new THREE.Color(0x86b6d2),skyNight=new THREE.Color(0x101d35),skyDusk=new THREE.Color(0xe58b67);
+ const sky=skyNight.clone().lerp(skyDay,dayLight).lerp(skyDusk,dusk*.48);
+ scene.background.copy(sky);scene.fog.color.copy(sky);
+
 // Cycle each signal through green, amber and red without adding expensive real-time lights.
 signalHeads.forEach(h=>{const phase=(elapsed+h.offset)%9;const active=phase<4?2:phase<5.2?1:0;h.lamps.forEach((lamp,i)=>lamp.material.color.setHex(i===active?[0xff3028,0xffc247,0x42e879][i]:0x202a2c))});
 const keyForward=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0),keySide=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
