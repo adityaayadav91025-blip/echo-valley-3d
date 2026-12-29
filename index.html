@@ -575,6 +575,15 @@ function makeAuto(){
  const roof=box(g,0,1.62,-.05,1.72,.14,2.35,green);return g;
 }
 const car=makeCar();car.position.set(22,terrain(22,5),5);scene.add(car);let driving=false,carSpeed=0;
+// Twin animated exhaust flames: visible only while nitro is actively boosting.
+const nitroFx=new THREE.Group();car.add(nitroFx);
+const flameMat=new THREE.MeshBasicMaterial({color:0x45dfff,transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false});
+const flameCoreMat=new THREE.MeshBasicMaterial({color:0xe8fbff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
+for(const side of [-1,1]){
+ const flame=new THREE.Mesh(new THREE.ConeGeometry(.19,.95,10),flameMat);flame.rotation.x=-Math.PI/2;flame.position.set(side*.58,.48,-2.34);flame.userData.base=.95;nitroFx.add(flame);
+ const core=new THREE.Mesh(new THREE.ConeGeometry(.085,.62,8),flameCoreMat);core.rotation.x=-Math.PI/2;core.position.set(side*.58,.48,-2.38);core.userData.core=true;nitroFx.add(core);
+}
+nitroFx.visible=false;
 const carModels=[{name:"City Sedan",style:"sedan",color:0xc64d35,maxSpeed:210,accel:1.7},{name:"Apex GT",style:"gt",color:0x1685c7,maxSpeed:270,accel:2.1},{name:"Vortex Hyper",style:"hyper",color:0xd7dce2,maxSpeed:300,accel:2.8},{name:"Raptor Track",style:"track",color:0xc52b32,maxSpeed:285,accel:2.45},{name:"Tempest Roadster",style:"roadster",color:0xd6a52c,maxSpeed:265,accel:2.35},{name:"Rally XR",style:"rally",color:0x3d9b72,maxSpeed:235,accel:2.0}];
 let selectedCar=0;
 function selectCarModel(index){
@@ -796,6 +805,8 @@ if(driving){
  if(boosting)nitroEnergy=Math.max(0,nitroEnergy-30*dt);else nitroEnergy=Math.min(100,nitroEnergy+11*dt);
  document.querySelector('#nitroFill').style.width=nitroEnergy+'%';
  document.querySelector('#nitro').classList.toggle('active',boosting);
+ nitroFx.visible=boosting;
+ if(boosting){const pulse=.78+Math.sin(elapsed*34)*.18;nitroFx.children.forEach((flame,i)=>{flame.scale.set(1,pulse*(i%2?.82:1),1);flame.material.opacity=i%2?.98:.78});}
  carSpeed=THREE.MathUtils.damp(carSpeed,targetSpeed,driveInput.park?13:driveInput.brake?7:boosting?Math.max(4.2,(activeCarSpec.accel||2.1)*1.8):(activeCarSpec.accel||2.1),dt);
  if(Math.abs(carSpeed)<.08&&!driveInput.accelerate&&!driveInput.brake)carSpeed=0;
  // Positive yaw turns toward +X (right while facing +Z), so LEFT must be negative.
