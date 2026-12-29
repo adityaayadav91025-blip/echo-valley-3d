@@ -814,11 +814,11 @@ if(driving){
  steerCurrent=THREE.MathUtils.damp(steerCurrent,steer,steer===0?9:7,dt);
  const speedRatio=THREE.MathUtils.clamp(Math.abs(carSpeed)/maxForwardSpeed,0,1),turnAuthority=1-.48*speedRatio;
  if(Math.abs(carSpeed)>.65)car.rotation.y+=steerCurrent*1.42*turnAuthority*(carSpeed>=0?1:-1)*dt;
- car.userData.frontWheels.forEach(w=>{w.rotation.y=steerCurrent*.48});
+ car.userData.frontWheels.forEach(w=>{w.rotation.y=THREE.MathUtils.damp(w.rotation.y,steerCurrent*.52,14,dt)});
  const nextX=car.position.x+Math.sin(car.rotation.y)*carSpeed*dt;
  const nextZ=car.position.z+Math.cos(car.rotation.y)*carSpeed*dt;
  if(!hitsWorld(nextX,nextZ)&&!hitsTraffic(nextX,nextZ)){car.position.x=nextX;car.position.z=nextZ}else carSpeed=0;
- const driveIntensity=THREE.MathUtils.clamp(Math.abs(carSpeed)/Math.max(1,normalMaxSpeed),0,1);car.position.y=terrain(car.position.x,car.position.z)+.04+Math.sin(elapsed*18)*.022*driveIntensity;car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steerCurrent*.075*driveIntensity,7,dt);car.rotation.x=THREE.MathUtils.damp(car.rotation.x,driveInput.brake?.018:driveInput.accelerate?-.012:0,6,dt);
+ const driveIntensity=THREE.MathUtils.clamp(Math.abs(carSpeed)/Math.max(1,normalMaxSpeed),0,1);car.position.y=terrain(car.position.x,car.position.z)+.04+Math.sin(elapsed*18)*.022*driveIntensity;car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steerCurrent*(.065+.035*speedRatio)*driveIntensity,7.5,dt);car.rotation.x=THREE.MathUtils.damp(car.rotation.x,driveInput.brake?.018:driveInput.accelerate?-.012:0,6,dt);
  if(car.userData.wheels)car.userData.wheels.forEach(w=>{w.rotation.x-=carSpeed*dt/.4});
 }
 else{if(moving){const speed=(keys.shift||sprintEnabled)?10:6.5,dx=(Math.sin(yaw)*(-fwd)+Math.cos(yaw)*side)*speed*dt,dz=(Math.cos(yaw)*fwd-Math.sin(yaw)*side)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-232,232);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-232,232);player.rotation.y=Math.atan2(dx,dz)}walkPhase+=dt*(moving?10:2.2);const walkAmount=moving?1:0;limbs.forEach(l=>{const swing=moving?Math.sin(walkPhase)*.48*(l.type==='arm'?-1:1)*l.side:Math.sin(elapsed*1.4+l.side)*.025; l.o.rotation.x=THREE.MathUtils.damp(l.o.rotation.x,swing,12,dt)});if(player.userData.torso){player.userData.torso.position.y=1.48+Math.sin(elapsed*2.2)*.018+(moving?Math.abs(Math.sin(walkPhase))*.035:0);player.userData.torso.rotation.z=THREE.MathUtils.damp(player.userData.torso.rotation.z,moving?Math.sin(walkPhase)*.025:0,8,dt)}if(player.userData.head)player.userData.head.rotation.y=Math.sin(elapsed*.7)*.035;yVel-=18*dt;player.position.y+=yVel*dt;const floor=terrain(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;yVel=0;onGround=true}}
