@@ -474,8 +474,8 @@ function makePlayer(i){
 makePlayer(0);
 // Player vehicle plus roaming traffic
 function makeCar(color=0xc64d35,style="sedan"){
- const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.42,roughness:.3}),rubber=mat(0x101418,.92),rimMat=mat(0xb8c5ca,.28,.55),hubMat=mat(0x283640,.5,.35),chrome=mat(0xaab8bd,.28,.7),dark=mat(0x182127,.65),lamp=new THREE.MeshStandardMaterial({color:0xfff0c8,emissive:0xffd28a,emissiveIntensity:1.1}),tail=new THREE.MeshStandardMaterial({color:0xc92822,emissive:0x8c100b,emissiveIntensity:.8});
- g.userData.wheels=[];g.userData.frontWheels=[];g.userData.tailMaterial=tail;
+ const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.42,roughness:.3}),rubber=mat(0x101418,.92),rimMat=mat(0xb8c5ca,.28,.55),hubMat=mat(0x283640,.5,.35),chrome=mat(0xaab8bd,.28,.7),dark=mat(0x182127,.65),lamp=new THREE.MeshStandardMaterial({color:0xfff0c8,emissive:0xffd28a,emissiveIntensity:1.1}),tail=new THREE.MeshStandardMaterial({color:0xc92822,emissive:0x8c100b,emissiveIntensity:.8}),signalMat=new THREE.MeshStandardMaterial({color:0xffa21a,emissive:0xff8a00,emissiveIntensity:0});
+ g.userData.wheels=[];g.userData.frontWheels=[];g.userData.tailMaterial=tail;g.userData.turnSignals=[];
  // Low, sculpted sedan body with bonnet, cabin and rear deck.
  box(g,0,.72,0,2.28,.62,4.35,paint);
  box(g,0,.98,1.25,2.16,.24,1.55,paint);
@@ -488,6 +488,8 @@ function makeCar(color=0xc64d35,style="sedan"){
  for(const x of [-.78,.78]){
   const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.2,.09),lamp);head.position.set(x,.94,2.19);g.add(head);
   const rear=new THREE.Mesh(new THREE.BoxGeometry(.48,.19,.09),tail);rear.position.set(x,.92,-2.19);g.add(rear);
+  const frontSignal=new THREE.Mesh(new THREE.BoxGeometry(.19,.11,.075),signalMat);frontSignal.position.set(x*1.02,.86,2.235);g.add(frontSignal);g.userData.turnSignals.push(frontSignal);
+  const rearSignal=new THREE.Mesh(new THREE.BoxGeometry(.19,.11,.075),signalMat);rearSignal.position.set(x*1.02,.86,-2.235);g.add(rearSignal);g.userData.turnSignals.push(rearSignal);
   const mirror=box(g,x*1.28,1.48,.78,.2,.13,.25,paint);
   const handle=box(g,x*.91,1.1,-.12,.08,.07,.35,chrome);
   const sideLine=box(g,x*1.01,.7,0,.035,.045,2.5,chrome);
@@ -591,7 +593,7 @@ function selectCarModel(index){
  for(const child of [...car.children])if(child!==cockpit&&child!==headlightBeams)car.remove(child);
  for(const child of [...model.children])car.add(child);
  car.userData.wheels=model.userData.wheels;
- car.userData.frontWheels=model.userData.frontWheels;
+ car.userData.frontWheels=model.userData.frontWheels;car.userData.turnSignals=model.userData.turnSignals;car.userData.tailMaterial=model.userData.tailMaterial;
  car.scale.set(1,1,1);carSpeed=0;steerCurrent=0;
  selectedCar=index;document.querySelector('#vehicleName').textContent=spec.name.toUpperCase();document.querySelector('#vehicleMax').textContent='MAX '+spec.maxSpeed+' KM/H';document.querySelectorAll('.garageChoice').forEach(b=>b.classList.toggle('selected',Number(b.dataset.car)===index));toast("Selected: "+spec.name);
 }
@@ -822,6 +824,9 @@ if(driving){
  // Positive yaw turns toward +X (right while facing +Z), so LEFT must be negative.
  const steer=THREE.MathUtils.clamp((steerInput.right?1:0)-(steerInput.left?1:0)+((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0),-1,1);
  steerCurrent=THREE.MathUtils.damp(steerCurrent,steer,steer===0?9:7,dt);
+ // Animated amber indicators blink in the direction of steering; hazards flash while parked.
+ const signalActive=Math.abs(steerCurrent)>.12||driveInput.park,signalSide=steerCurrent<-.12?-1:steerCurrent>.12?1:0,signalOn=signalActive&&Math.sin(elapsed*7)>0;
+ (car.userData.turnSignals||[]).forEach((lamp,i)=>{const side=i%4<2?-1:1;lamp.material.emissiveIntensity=signalOn&&(signalSide===0||side===signalSide)?2.6:0});
  const speedRatio=THREE.MathUtils.clamp(Math.abs(carSpeed)/maxForwardSpeed,0,1),turnAuthority=1-.48*speedRatio;
  if(Math.abs(carSpeed)>.65)car.rotation.y+=steerCurrent*1.42*turnAuthority*(carSpeed>=0?1:-1)*dt;
  car.userData.frontWheels.forEach(w=>{w.rotation.y=THREE.MathUtils.damp(w.rotation.y,steerCurrent*.52,14,dt)});
