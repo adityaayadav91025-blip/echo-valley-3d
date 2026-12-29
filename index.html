@@ -858,6 +858,35 @@ function updateTour(dt,focus){
  }
 }
 
+// Signature downtown landmark placed beside the player's actual spawn, so it is visible immediately.
+function buildSpawnLandmark(){
+ const plaza=new THREE.Group();plaza.position.set(-4,terrain(-4,6),6);
+ const stone=mat(0x465965,.72,.28),gold=mat(0xd5ae68,.42,.62),glassTower=new THREE.MeshStandardMaterial({color:0x6fa6b7,metalness:.72,roughness:.19,emissive:0x153847,emissiveIntensity:.22});
+ // Broad illuminated civic platform with layered steps.
+ box(plaza,0,.18,0,42,.36,34,stone);box(plaza,0,.42,0,36,.16,29,gold);box(plaza,0,.56,0,33,.14,26,mat(0x1c303a,.55,.35));
+ for(let side of [-1,1])for(let k=-2;k<=2;k++){
+  const lamp=new THREE.Group();lamp.position.set(side*17,.65,k*5);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,4.8,7),gold);pole.position.y=2.4;lamp.add(pole);
+  const orb=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),new THREE.MeshBasicMaterial({color:0xffd58a}));orb.position.y=4.9;lamp.add(orb);plaza.add(lamp);
+ }
+ // Tall glass landmark with a clearly visible illuminated crown.
+ const tower=new THREE.Group();tower.position.set(0,.65,-5);
+ box(tower,0,9,0,9,18,9,glassTower);
+ for(let y=2;y<18;y+=2.4)box(tower,0,y,4.58,8.8,.13,.12,gold);
+ for(let xx of [-4.62,4.62])box(tower,xx,9,0,.16,18,9.2,gold);
+ box(tower,0,18.2,0,10,.35,10,gold);
+ const crown=new THREE.Mesh(new THREE.ConeGeometry(5.8,7,4),gold);crown.position.y=22;tower.add(crown);
+ const beacon=new THREE.PointLight(0x79dcff,2.4,65);beacon.position.set(0,25,0);tower.add(beacon);plaza.add(tower);
+ // Monumental gateway faces the boulevard and frames the skyline.
+ const archX=0,archZ=13;
+ box(plaza,archX-10,5,archZ,2.2,10,2,gold);box(plaza,archX+10,5,archZ,2.2,10,2,gold);
+ box(plaza,archX,10,archZ,22,2,2,gold);
+ const inner=new THREE.Mesh(new THREE.TorusGeometry(6.1,.22,10,48),new THREE.MeshStandardMaterial({color:0x55c9ed,emissive:0x168bb0,emissiveIntensity:1.1,metalness:.4,roughness:.22}));
+ inner.position.set(0,5.8,13.2);plaza.add(inner);
+ scene.add(plaza);
+}
+buildSpawnLandmark();
+
 // Open-world destination selector: all six regions can be reached from the HUD.
 const mapDestinations={
  mumbai:{x:-4,z:6,label:'MUMBAI CITY'},
