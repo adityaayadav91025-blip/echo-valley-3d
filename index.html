@@ -444,8 +444,10 @@ function makePlayer(i){
  const outfit=mat(outfits[outfitIndex],.78),skin=mat(0xc99070),pants=mat(0x202d3a),dark=mat(0x18232b),boot=mat(0x11171c),trim=mat(0xd5b16d,.5,.25);
  // Layered outdoor jacket, collar, belt and backpack.
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.78,6,12),outfit);torso.position.y=1.48;player.add(torso);
+ player.userData.torso=torso;
  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.14,.16,.22,10),skin);neck.position.y=2.03;player.add(neck);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.32,18,16),skin);head.position.y=2.34;player.add(head);
+ player.userData.head=head;
  const hair=new THREE.Mesh(new THREE.SphereGeometry(.345,16,12,0,Math.PI*2,0,Math.PI*.56),dark);hair.position.y=2.46;player.add(hair);
  // Face details are small, readable at normal third-person camera distance.
  for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),dark);eye.position.set(side*.115,2.37,.285);player.add(eye)}
@@ -805,10 +807,10 @@ if(driving){
  const nextX=car.position.x+Math.sin(car.rotation.y)*carSpeed*dt;
  const nextZ=car.position.z+Math.cos(car.rotation.y)*carSpeed*dt;
  if(!hitsWorld(nextX,nextZ)&&!hitsTraffic(nextX,nextZ)){car.position.x=nextX;car.position.z=nextZ}else carSpeed=0;
- car.position.y=terrain(car.position.x,car.position.z)+.04;
+ const driveIntensity=THREE.MathUtils.clamp(Math.abs(carSpeed)/Math.max(1,normalMaxSpeed),0,1);car.position.y=terrain(car.position.x,car.position.z)+.04+Math.sin(elapsed*18)*.022*driveIntensity;car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steerCurrent*.075*driveIntensity,7,dt);car.rotation.x=THREE.MathUtils.damp(car.rotation.x,driveInput.brake?.018:driveInput.accelerate?-.012:0,6,dt);
  if(car.userData.wheels)car.userData.wheels.forEach(w=>{w.rotation.x-=carSpeed*dt/.4});
 }
-else{if(moving){const speed=(keys.shift||sprintEnabled)?10:6.5,dx=(Math.sin(yaw)*(-fwd)+Math.cos(yaw)*side)*speed*dt,dz=(Math.cos(yaw)*fwd-Math.sin(yaw)*side)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-232,232);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-232,232);player.rotation.y=Math.atan2(dx,dz);walkPhase+=dt*10;limbs.forEach(l=>l.o.rotation.x=Math.sin(walkPhase)*.48*(l.type==='arm'?-1:1)*l.side)}yVel-=18*dt;player.position.y+=yVel*dt;const floor=terrain(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;yVel=0;onGround=true}}
+else{if(moving){const speed=(keys.shift||sprintEnabled)?10:6.5,dx=(Math.sin(yaw)*(-fwd)+Math.cos(yaw)*side)*speed*dt,dz=(Math.cos(yaw)*fwd-Math.sin(yaw)*side)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-232,232);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-232,232);player.rotation.y=Math.atan2(dx,dz)}walkPhase+=dt*(moving?10:2.2);const walkAmount=moving?1:0;limbs.forEach(l=>{const swing=moving?Math.sin(walkPhase)*.48*(l.type==='arm'?-1:1)*l.side:Math.sin(elapsed*1.4+l.side)*.025; l.o.rotation.x=THREE.MathUtils.damp(l.o.rotation.x,swing,12,dt)});if(player.userData.torso){player.userData.torso.position.y=1.48+Math.sin(elapsed*2.2)*.018+(moving?Math.abs(Math.sin(walkPhase))*.035:0);player.userData.torso.rotation.z=THREE.MathUtils.damp(player.userData.torso.rotation.z,moving?Math.sin(walkPhase)*.025:0,8,dt)}if(player.userData.head)player.userData.head.rotation.y=Math.sin(elapsed*.7)*.035;yVel-=18*dt;player.position.y+=yVel*dt;const floor=terrain(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;yVel=0;onGround=true}}
 clouds.forEach((cl,i)=>{cl.position.x+=dt*(1.2+i*.08);if(cl.position.x>230)cl.position.x=-230});
 if(rainy){const rp=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=rp.getY(i)-dt*23;if(y<0){y=30+rand()*8;rp.setX(i,(rand()-.5)*62);rp.setZ(i,(rand()-.5)*62)}rp.setY(i,y)}rp.needsUpdate=true;rain.position.set((driving?car:player).position.x,0,(driving?car:player).position.z)}
 
