@@ -588,7 +588,7 @@ const carModels=[{name:"City Sedan",style:"sedan",color:0xc64d35,maxSpeed:210,ac
 let selectedCar=0;
 function selectCarModel(index){
  const spec=carModels[index],model=makeCar(spec.color,spec.style);
- for(const child of [...car.children])if(child!==cockpit)car.remove(child);
+ for(const child of [...car.children])if(child!==cockpit&&child!==headlightBeams)car.remove(child);
  for(const child of [...model.children])car.add(child);
  car.userData.wheels=model.userData.wheels;
  car.userData.frontWheels=model.userData.frontWheels;
@@ -604,6 +604,14 @@ const wheelRim=new THREE.Mesh(new THREE.TorusGeometry(.34,.055,10,32),wheelMat);
 const wheelHub=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.08,16),metalMat);wheelHub.rotation.x=Math.PI/2;wheel3D.add(wheelHub);
 for(let a=0;a<3;a++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,.29,.07),metalMat);spoke.position.y=.15;spoke.rotation.z=a*Math.PI*2/3;wheel3D.add(spoke)}
 wheel3D.visible=false;
+// Twin forward headlight beams: lightweight transparent cones, enabled at night.
+const headlightBeams=new THREE.Group();car.add(headlightBeams);
+const beamMat=new THREE.MeshBasicMaterial({color:0xc9e8ff,transparent:true,opacity:.105,depthWrite:false,side:THREE.DoubleSide});
+for(const side of [-1,1]){
+ const beam=new THREE.Mesh(new THREE.ConeGeometry(1.65,19,16,1,true),beamMat);
+ beam.rotation.x=-Math.PI/2;beam.position.set(side*.76,1.02,12.3);headlightBeams.add(beam);
+}
+headlightBeams.visible=false;
 const traffic=[];for(let i=0;i<7;i++){const t=makeCar([0x477da4,0xd2b45d,0x5c987b,0xb8bec2][i%4]);t.scale.setScalar(.82);t.position.set(-18+i*29,terrain(-18+i*29,-58),-58);t.rotation.y=Math.PI/2;scene.add(t);traffic.push({o:t,s:5+rand()*4,dir:i%2?1:-1,r:2.45})}
 // Original Indian-inspired auto-rickshaws add variety to the city traffic.
 for(let i=0;i<3;i++){const a=makeAuto();a.position.set(-62+i*48,terrain(-62+i*48,-20),-20);a.rotation.y=Math.PI/2;scene.add(a);traffic.push({o:a,s:3.2+rand()*1.8,dir:i%2?1:-1,r:1.85})}
@@ -727,7 +735,7 @@ document.querySelector('#sensitivity').addEventListener('input',e=>{lookSensitiv
 document.querySelector('#reduceMotion').addEventListener('change',e=>{reduceMotion=e.target.checked;try{localStorage.setItem('echo-valley-reduce-motion',String(reduceMotion))}catch(err){}toast(reduceMotion?'Reduced camera movement on':'Reduced camera movement off')});
 try{const q=localStorage.getItem('echo-valley-quality');if(q&&document.querySelector('#qualitySelect').querySelector('option[value="'+q+'"]')){document.querySelector('#qualitySelect').value=q;const ratio=q==='low'?.7:q==='balanced'?Math.min(devicePixelRatio,1):q==='high'?Math.min(devicePixelRatio,1.35):Math.min(devicePixelRatio,1.65);renderer.setPixelRatio(ratio);renderer.setSize(stage.clientWidth,stage.clientHeight)}const sens=localStorage.getItem('echo-valley-sensitivity');if(sens){document.querySelector('#sensitivity').value=sens;lookSensitivity=Number(sens)/1000}reduceMotion=localStorage.getItem('echo-valley-reduce-motion')==='true';document.querySelector('#reduceMotion').checked=reduceMotion}catch(err){}
 document.querySelector('#start').addEventListener('click',()=>{document.querySelector('#menu').style.display='none';toast('Welcome, explorer! Find the town guide.')});
-let nightMode=false;document.querySelector('#cycle').addEventListener('click',()=>{nightMode=!nightMode;scene.background.set(nightMode?0x101c36:0xf0a875);scene.fog.color.set(nightMode?0x101c36:0xe9a47c);sun.intensity=nightMode?.42:3.0;sun.color.set(nightMode?0x8aa8ff:0xffbd82);toast(nightMode?'Night has fallen over Echo Valley':'Morning light returns')});
+let nightMode=false;document.querySelector('#cycle').addEventListener('click',()=>{nightMode=!nightMode;headlightBeams.visible=nightMode;scene.background.set(nightMode?0x101c36:0xf0a875);scene.fog.color.set(nightMode?0x101c36:0xe9a47c);sun.intensity=nightMode?.42:3.0;sun.color.set(nightMode?0x8aa8ff:0xffbd82);toast(nightMode?'Night has fallen over Echo Valley':'Morning light returns')});
 
  // Dynamic weather: toggle a lightweight rain particle field on mobile
  const rainGeo=new THREE.BufferGeometry(),rainCount=360,rainData=new Float32Array(rainCount*3);
